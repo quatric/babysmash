@@ -6,3 +6,10 @@ dist/
 portlibs/
 speech/
 .dolxz/
+build-*/
+*.3dsx
+*.nro
+*.wuhb
+*.rpx
+*.smdh
+*.nacp

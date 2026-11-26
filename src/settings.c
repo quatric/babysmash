@@ -6,7 +6,7 @@
 
 Settings cfg;
 
-static const char *dirs[] = { "sd:/apps/babysmash", "usb:/apps/babysmash" };
+#define dirs plat_dirs
 
 void settings_defaults(void)
 {
@@ -34,7 +34,7 @@ static void clamp_cfg(void)
 void settings_load(void)
 {
     settings_defaults();
-    for (unsigned d = 0; d < sizeof dirs / sizeof dirs[0]; d++) {
+    for (int d = 0; d < plat_ndirs; d++) {
         char path[96];
         snprintf(path, sizeof path, "%s/settings.cfg", dirs[d]);
         FILE *f = fopen(path, "r");
@@ -63,7 +63,7 @@ void settings_load(void)
 bool settings_save(void)
 {
     clamp_cfg();
-    for (unsigned d = 0; d < sizeof dirs / sizeof dirs[0]; d++) {
+    for (int d = 0; d < plat_ndirs; d++) {
         char path[96];
         mkdir(dirs[d], 0777);
         snprintf(path, sizeof path, "%s/settings.cfg", dirs[d]);

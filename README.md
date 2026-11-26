@@ -1,18 +1,35 @@
-# BabySmash for Wii
+# BabySmash for Wii, Wii U, 3DS and Switch
 
 **Version:** 0.4.2 · **Coder:** quatric
 
-A Wii homebrew port of Scott Hanselman's [BabySmash](https://github.com/shanselman/babysmash):
-let a baby mash every button and watch colourful shapes, letters and numbers pop up with giggles.
-Written in C with devkitPPC, libogc and GRRLIB; all shapes and letters are drawn as vector
-triangles, so there are no image assets. Sounds and the word list are the originals.
+A homebrew port of Scott Hanselman's [BabySmash](https://github.com/shanselman/babysmash)
+for four Nintendo consoles: let a baby mash every button and watch colourful shapes, letters and
+numbers pop up with giggles. Written in C; all shapes and letters are drawn as vector triangles, so
+there are no image assets. Sounds and the word list are the originals.
 
-## Download
+| Console | Toolchain | Video / audio | Input | Updates |
+| --- | --- | --- | --- | --- |
+| Wii | devkitPPC, libogc | GRRLIB, ASND | [libwiiinput](https://github.com/quatric/libwiiinput) | [libwiiupdate](https://github.com/quatric/libwiiupdate) |
+| Wii U | devkitPPC, wut | SDL2 | [libwiiuinput](https://github.com/quatric/libwiiuinput) | [libwiiuupdate](https://github.com/quatric/libwiiuupdate) |
+| 3DS | devkitARM, libctru | citro2d, NDSP (needs the DSP firmware dump) | buttons, circle pad, touch screen | [lib3dsupdate](https://github.com/quatric/lib3dsupdate) |
+| Switch | devkitA64, libnx | SDL2 | [libswitchinput](https://github.com/quatric/libswitchinput) | [libswitchupdate](https://github.com/quatric/libswitchupdate) |
 
-Grab the latest build from the [latest release](../../releases/latest): `babysmash-wii.zip`. Every push to the main branch refreshes it, and tagged versions get their own entry on the [releases page](../../releases).
+## Build
 
-1. Extract `babysmash-wii.zip` to the root of your SD card (or USB drive).
-2. Open BabySmash for Wii from the Homebrew Channel.
+```sh
+git clone --recursive https://github.com/quatric/babysmash-homebrew
+export DEVKITPRO=/opt/devkitpro DEVKITPPC=$DEVKITPRO/devkitPPC DEVKITARM=$DEVKITPRO/devkitARM
+./scripts/build_controller_portlibs.sh && ./scripts/build_grrlib.sh   # Wii only, once
+make                    # Wii: boot.dol (apps/babysmash on the SD card)
+make -C ports/wiiu      # babysmash-wiiu.wuhb  (sd:/wiiu/apps/)
+make -C ports/3ds       # babysmash-3ds.3dsx   (sdmc:/3ds/)
+make -C ports/switch    # babysmash-switch.nro (sdmc:/switch/)
+```
+
+The 3DS draws the game on the touch screen (a touch is a click) and mirrors it on the top screen;
+START held for two seconds quits, L and R together open the options. On the Switch the HOME button
+belongs to the system, so a click of either stick stands in for it (hold it two seconds to quit).
+Screenshots are saved on the Wii and Wii U only. The ports are not tested on real hardware yet.
 
 ## What it does (ported from the original)
 

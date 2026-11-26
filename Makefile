@@ -19,7 +19,7 @@ DATA		:=	data
 INCLUDES	:=	src
 
 CFLAGS	= -g -O2 -Wall -Wno-unused-function $(MACHDEP) $(INCLUDE) \
-          -DHAVE_WIIDRC -DHAVE_WUPC -DHAVE_SICKSAXIS $(EXTRA_CFLAGS)
+          -DBS_WII -DBS_HAVE_PNG -DHAVE_WIIDRC -DHAVE_WUPC -DHAVE_SICKSAXIS $(EXTRA_CFLAGS)
 # Version for the update check: the release tag when CI builds one, else meta.xml
 APP_VERSION	?=	$(if $(filter refs/tags/%,$(GITHUB_REF)),$(GITHUB_REF_NAME),$(shell sed -n 's:.*<version>\(.*\)</version>.*:\1:p' $(dir $(abspath $(firstword $(MAKEFILE_LIST))))meta.xml))
 CFLAGS	+=	-DAPP_VERSION=\"$(APP_VERSION)\"
@@ -47,7 +47,7 @@ export VPATH	:=	$(foreach dir,$(SOURCES),$(CURDIR)/$(dir)) \
 					$(foreach dir,$(DATA),$(CURDIR)/$(dir))
 export DEPSDIR	:=	$(CURDIR)/$(BUILD)
 
-CFILES		:=	$(foreach dir,$(SOURCES),$(notdir $(wildcard $(dir)/*.c)))
+CFILES		:=	$(filter-out plat_sdl.c plat_3ds.c input_3ds.c,$(foreach dir,$(SOURCES),$(notdir $(wildcard $(dir)/*.c))))
 BINFILES	:=	$(foreach dir,$(DATA),$(notdir $(wildcard $(dir)/*.bin)))
 export LD	:=	$(CC)
 export OFILES_BIN	:=	$(addsuffix .o,$(BINFILES))

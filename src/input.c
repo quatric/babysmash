@@ -9,11 +9,19 @@
  *   - exit (HOME / Start held, or Alt-F4) and the options gesture
  */
 #include <stdio.h>
-#include <ogcsys.h>
 #include <unistd.h>
+#include "bs.h"
+#if defined(BS_WII)
+#include <ogcsys.h>
 #include <wiiuse/wpad.h>
 #include <input_wii.h>
-#include "bs.h"
+#elif defined(BS_WIIU)
+#include <input_wiiu.h>
+#elif defined(BS_SWITCH)
+#include <input_switch.h>
+#else
+#include "input_3ds.h"
+#endif
 
 Input in;
 
@@ -95,7 +103,12 @@ static bool mod_alt(void)   { return (INPUT_KeyModifiers() & INPUT_MOD_ALT) != 0
 void input_init(void)
 {
     INPUT_Init();
+#ifdef BS_WII
     INPUT_SetScreenSize(SCR_W, SCR_H);
+#endif
+#ifdef BS_HAVE_TOUCH
+    INPUT_SetTouchButton(WPAD_BUTTON_A);               /* a touch is a click */
+#endif
     /* Every key smashes; none of them stands in for a controller button. */
     INPUT_KeyboardMapClear();
 
@@ -106,11 +119,13 @@ void input_init(void)
 
 void input_shutdown(void)
 {
+#ifdef BS_WII
     /* WPAD_Shutdown frees the Wii Remote state while the Bluetooth stack can
      * still deliver events for it, which crashes in libogc's __wpad_eventCB.
      * Disconnect the remotes first and let their events drain. */
     for (int ch = 0; ch < WPAD_MAX_WIIMOTES; ch++) WPAD_Disconnect(ch);
     usleep(300000);
+#endif
     INPUT_Shutdown();
 }
 
@@ -132,6 +147,7 @@ void input_update(void)
     INPUT_Update();
 
     held = map_buttons(INPUT_ButtonsHeld());
+    in.buttons_down = INPUT_ButtonsDown();
     if (INPUT_Source()[0]) in.source = INPUT_Source();
 
     if (INPUT_Pointer(&px, &py)) {
@@ -140,6 +156,19 @@ void input_update(void)
         in.source = "Wiimote";
         active = true;
     }
+#ifdef BS_HAVE_TOUCH
+    {
+        int tx, ty;
+        if (INPUT_Touch(&tx, &ty)) {
+            float fx = (float)tx, fy = (float)ty;
+            plat_map_pointer(&fx, &fy);
+            in.x = fx;
+            in.y = fy;
+            in.source = "Touch";
+            active = true;
+        }
+    }
+#endif
     lib_stick(INPUT_STICK_LEFT);
     lib_stick(INPUT_STICK_RIGHT);
 
@@ -148,7 +177,7 @@ void input_update(void)
     if (mwheel > 0) in.wheel = 1;
     if (mwheel < 0) in.wheel = -1;
     {
-        const u8 mbtn = INPUT_MouseButtonsHeld();
+        const u8 mbtn = (u8)INPUT_MouseButtonsHeld();
         if (mbtn & INPUT_MOUSE_LEFT) held |= IN_A;
         if (mbtn & INPUT_MOUSE_RIGHT) held |= IN_RCLICK;
         if (mbtn & INPUT_MOUSE_MIDDLE) held |= IN_MCLICK;

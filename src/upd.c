@@ -1,0 +1,82 @@
+/* The update check: the libXupdate of the console this is built for, behind one small interface. */
+#include <stdio.h>
+#include "bs.h"
+
+#define OWNER "quatric"
+#define REPO  "babysmash-homebrew"
+
+#if defined(BS_WII)
+#include <wiiupdate.h>
+#define Popup wiiupdate_popup
+#define A_BIT 0x0008   /* WPAD_BUTTON_A / _B */
+#define B_BIT 0x0004
+void upd_start(const char *argv0)
+{
+    WIIUPDATE_SetAppPath(argv0);
+    /* Updates replace only these when they changed; speech/ clips are added only if missing. */
+    static const char *const files[] = { "boot.dol", "icon.png", "meta.xml", NULL };
+    WIIUPDATE_SetUpdateFiles(files);
+    WIIUPDATE_SetAssetName("Wii");
+    WIIUPDATE_Start(OWNER, REPO, APP_VERSION);
+}
+#define POPUP WIIUPDATE_Popup
+#define POPUP_OPEN WIIUPDATE_POPUP_OPEN
+#define POPUP_EXIT WIIUPDATE_POPUP_EXIT
+#elif defined(BS_WIIU)
+#include <wiiuupdate.h>
+#define Popup wiiuupdate_popup
+#define A_BIT 0x8000   /* VPAD_BUTTON_A / _B, which the library's popup reads */
+#define B_BIT 0x4000
+void upd_start(const char *argv0)
+{
+    WIIUUPDATE_SetAppPath(argv0);
+    WIIUUPDATE_Start(OWNER, REPO, APP_VERSION);
+}
+#define POPUP WIIUUPDATE_Popup
+#define POPUP_OPEN WIIUUPDATE_POPUP_OPEN
+#define POPUP_EXIT WIIUUPDATE_POPUP_EXIT
+#elif defined(BS_SWITCH)
+#include <nxupdate.h>
+#define Popup nxupdate_popup
+#define A_BIT 1        /* HidNpadButton_A / _B */
+#define B_BIT 2
+void upd_start(const char *argv0)
+{
+    NXUPDATE_SetAppPath(argv0);
+    NXUPDATE_Start(OWNER, REPO, APP_VERSION);
+}
+#define POPUP NXUPDATE_Popup
+#define POPUP_OPEN NXUPDATE_POPUP_OPEN
+#define POPUP_EXIT NXUPDATE_POPUP_EXIT
+#else
+#include <3dsupdate.h>
+#define Popup ctrupdate_popup
+#define A_BIT 1        /* KEY_A / KEY_B */
+#define B_BIT 2
+void upd_start(const char *argv0)
+{
+    CTRUPDATE_SetAppPath(argv0);
+    CTRUPDATE_Start(OWNER, REPO, APP_VERSION);
+}
+#define POPUP CTRUPDATE_Popup
+#define POPUP_OPEN CTRUPDATE_POPUP_OPEN
+#define POPUP_EXIT CTRUPDATE_POPUP_EXIT
+#endif
+
+/* buttons_down holds the input library's folded WPAD_BUTTON_* bits. */
+int upd_popup(u32 down, UpdPopup *out)
+{
+    Popup p;
+    u32 native = 0;
+    if (down & 0x0008) native |= A_BIT;   /* WPAD_BUTTON_A */
+    if (down & 0x0004) native |= B_BIT;   /* WPAD_BUTTON_B */
+    const int st = POPUP(native, &p);
+    if (st == POPUP_EXIT) return UPD_EXIT;
+    if (st != POPUP_OPEN) return UPD_CLOSED;
+    out->title = p.title;
+    snprintf(out->text, sizeof out->text, "%s", p.text);
+    out->detail = p.detail;
+    out->hint = p.hint;
+    out->progress = p.progress;
+    return UPD_OPEN;
+}

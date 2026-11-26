@@ -9,12 +9,7 @@
  * for two seconds, quits - a baby can't do that by accident.
  */
 #include <stdio.h>
-#include <fat.h>
 #include <ctype.h>
-#include <ogcsys.h>
-#include <wiiuse/wpad.h>
-#include <input_wii.h>
-#include <wiiupdate.h>
 #include "bs.h"
 
 #define MAX_DISCS   30           /* ellipsesQueue limit in Controller.MouseDraw */
@@ -74,13 +69,10 @@ static Disc discs[MAX_DISCS];
 static int ndiscs;
 
 static float now_s;
-static bool quit_flag, power_flag, show_fps;
+static bool quit_flag, show_fps;
 
 static int rnd(int n) { return rand() % n; }
 
-static void sys_reset_cb(u32 irq, void *ctx) { (void)irq; (void)ctx; quit_flag = true; }
-static void sys_power_cb(void) { power_flag = true; }
-static void wpad_power_cb(s32 chan) { (void)chan; power_flag = true; }
 
 /* ---- spawning -------------------------------------------------------------- */
 static Fig *add_figure(char ch)
@@ -338,7 +330,7 @@ static void menu_draw(void)
     gfx_text(MENU_X + MENU_W / 2, MENU_Y + 12, 22, "BabySmash! Options", RGBA(255, 255, 255, 255));
     for (int i = 0; i < R_COUNT; i++) {
         const float y = MENU_ROWS_Y + i * MENU_ROW;
-        if (i == menu_sel) GRRLIB_Rectangle(MENU_X + 8, y, MENU_W - 16, MENU_ROW - 2, RGBA(40, 90, 200, 255), true);
+        if (i == menu_sel) gfx_rect(MENU_X + 8, y, MENU_W - 16, MENU_ROW - 2, RGBA(40, 90, 200, 255));
         char buf[64];
         row_text(i, buf, sizeof buf);
         const float h = 16;
@@ -490,14 +482,14 @@ static void draw_info_label(void)
 }
 
 /* Update popup: shown when a newer release is out; it has the controls while it is up. */
-static wiiupdate_popup upd;
+static UpdPopup upd;
 static int upd_open;
 
 static void draw_update_popup(void)
 {
     const float w = 560, h = upd.progress >= 0 || upd.detail[0] ? 150 : 124;
     const float x = (SCR_W - w) / 2, y = (SCR_H - h) / 2;
-    GRRLIB_Rectangle(0, 0, SCR_W, SCR_H, RGBA(0, 0, 0, 110), true);
+    gfx_rect(0, 0, SCR_W, SCR_H, RGBA(0, 0, 0, 110));
     gfx_panel(x, y, w, h, RGBA(255, 255, 255, 255), RGBA(40, 40, 40, 255));
     gfx_text(SCR_W / 2, y + 14, 22, upd.title, RGBA(40, 40, 40, 255));
     gfx_text(SCR_W / 2, y + 50, 14, upd.text, RGBA(40, 40, 40, 255));
@@ -514,7 +506,7 @@ static void draw_update_popup(void)
 
 static void draw(float fps)
 {
-    GRRLIB_FillScreen(0xf5f5f5ff);                       /* WhiteSmoke */
+    plat_clear(0xf5f5f5ff);                       /* WhiteSmoke */
     draw_info_label();
     for (int i = 0; i < ndiscs; i++) gfx_disc(discs[i].x, discs[i].y, 17, discs[i].col, 1.0f);
     for (int i = 0; i < nfig; i++) draw_figure(&figs[i]);
@@ -546,37 +538,30 @@ static void draw(float fps)
         gfx_bar(SCR_W / 2 - 120, SCR_H - 40, 240, 14, exit_progress, RGBA(220, 40, 40, 255));
     if (upd_open) draw_update_popup();
     if (in.cursor_on) gfx_cursor(in.x, in.y, cfg.cursor);
-    GRRLIB_Render();
+    plat_present();
 }
 
 int main(int argc, char **argv)
 {
     for (int i = 1; i < argc; i++)
         if (!strcmp(argv[i], "--fps") || !strcmp(argv[i], "-fps")) show_fps = true;
+    plat_init(argc, argv);
     gfx_init();
-    fatInitDefault();
     settings_load();
-    SYS_SetResetCallback(sys_reset_cb);
-    SYS_SetPowerCallback(sys_power_cb);
-    srand(gettime() & 0xffffffff);
+    srand((unsigned)plat_time_us());
     snd_init();
     words_init();
     input_init();
-    WPAD_SetPowerButtonCallback(wpad_power_cb);
     atexit(input_shutdown);
-    WIIUPDATE_SetAppPath(argc > 0 ? argv[0] : NULL);
-    /* Updates replace only these when they changed; speech/ clips are added only if missing. */
-    static const char *const upd_files[] = { "boot.dol", "icon.png", "meta.xml", NULL };
-    WIIUPDATE_SetUpdateFiles(upd_files);
-    WIIUPDATE_Start("quatric", "babysmash-wii", APP_VERSION);
+    upd_start(argc > 0 ? argv[0] : NULL);
     snd_play(SND_STARTUP);
 
-    u64 prev = gettime();
+    u64 prev = plat_time_us();
     float hold = 0, fps = 60, fps_acc = 0;
     int fps_frames = 0;
     for (;;) {
-        const u64 t = gettime();
-        float dt = (float)ticks_to_microsecs(diff_ticks(prev, t)) / 1e6f;
+        const u64 t = plat_time_us();
+        float dt = (float)(t - prev) / 1e6f;
         prev = t;
         if (dt > 0.1f) dt = 0.1f;
         now_s += dt;
@@ -605,9 +590,9 @@ int main(int argc, char **argv)
         snd_update();
         {
             const int was_open = upd_open;
-            const int ust = WIIUPDATE_Popup(INPUT_ButtonsDown(), &upd);
-            if (ust == WIIUPDATE_POPUP_EXIT) quit_flag = true;
-            upd_open = ust == WIIUPDATE_POPUP_OPEN;
+            const int ust = upd_popup(in.buttons_down, &upd);
+            if (ust == UPD_EXIT) quit_flag = true;
+            upd_open = ust == UPD_OPEN;
             if (!upd_open && !was_open) update(dt);   /* no smashing behind the popup */
         }
         hold = in.exit_held ? hold + dt : 0;
@@ -615,13 +600,14 @@ int main(int argc, char **argv)
         draw(fps);
 
         if (hold >= EXIT_HOLD || in.exit_now) quit_flag = true;
-        if (power_flag) {
+        if (plat_quit_requested()) quit_flag = true;
+        if (plat_power_requested()) {
             snd_stop_all();
-            SYS_ResetSystem(SYS_POWEROFF, 0, 0);
+            plat_exit();                                  /* powers the console off */
         }
         if (quit_flag) break;
     }
     snd_stop_all();
-    GRRLIB_Exit();
+    plat_exit();
     return 0;
 }

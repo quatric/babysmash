@@ -1,7 +1,7 @@
 /*
- * Vector rendering through GX triangles: the nine BabySmash shapes (radial gradient,
+ * Vector rendering through triangles: the nine BabySmash shapes (radial gradient,
  * black outline, blinking face), stroke-font letters/digits, trail discs and the cursor.
- * Everything is submitted as triangle lists through GRRLIB_GXEngine in 640x480 screen space.
+ * Everything is submitted as triangle lists through plat_tris in 640x480 screen space.
  */
 #include <stdio.h>
 #include <ctype.h>
@@ -20,19 +20,19 @@ const BsColor bs_colors[BS_COLORS] = {
 
 /* ---- triangle batch ------------------------------------------------------ */
 #define MAXV 3072
-static guVector V[MAXV];
+static float V[MAXV * 2];
 static u32 C[MAXV];
 static int nv;
 
 static void b_flush(void)
 {
-    if (nv) GRRLIB_GXEngine(V, C, nv, GX_TRIANGLES);
+    if (nv) plat_tris(V, C, nv);
     nv = 0;
 }
 
 static void b_vert(float x, float y, u32 c)
 {
-    V[nv].x = x; V[nv].y = y; V[nv].z = 0;
+    V[nv * 2] = x; V[nv * 2 + 1] = y;
     C[nv++] = c;
 }
 
@@ -321,9 +321,7 @@ void gfx_init(void)
     for (int i = 0; i < 26; i++) parse_glyph(&glyphs[36 + i], lower_src[i]);
     for (int i = 0; i < 13; i++) parse_glyph(&glyphs[62 + i], punct_src[i]);
     ear_clip();
-    GRRLIB_Init();
-    GRRLIB_SetAntiAliasing(true);
-    GRRLIB_SetBlend(GRRLIB_BLEND_ALPHA);
+    plat_video_init();
 }
 
 /* strokes of one glyph, appended to the batch. (ox,oy) = glyph centre, k = pixels per grid unit */
@@ -385,16 +383,23 @@ void gfx_text(float cx, float y, float h, const char *s, u32 rgba)
     }
 }
 
+void gfx_rect(float x, float y, float w, float h, u32 rgba)
+{
+    b_tri(x, y, rgba, x + w, y, rgba, x, y + h, rgba);
+    b_tri(x + w, y, rgba, x + w, y + h, rgba, x, y + h, rgba);
+    b_flush();
+}
+
 void gfx_panel(float x, float y, float w, float h, u32 fill, u32 border)
 {
-    GRRLIB_Rectangle(x - 3, y - 3, w + 6, h + 6, border, true);
-    GRRLIB_Rectangle(x, y, w, h, fill, true);
+    gfx_rect(x - 3, y - 3, w + 6, h + 6, border);
+    gfx_rect(x, y, w, h, fill);
 }
 
 void gfx_bar(float x, float y, float w, float h, float frac, u32 rgba)
 {
-    GRRLIB_Rectangle(x - 2, y - 2, w + 4, h + 4, RGBA(0, 0, 0, rgba & 255), true);
-    GRRLIB_Rectangle(x, y, w * frac, h, rgba, true);
+    gfx_rect(x - 2, y - 2, w + 4, h + 4, RGBA(0, 0, 0, rgba & 255));
+    gfx_rect(x, y, w * frac, h, rgba);
 }
 
 /* ---- shapes ------------------------------------------------------------------- */

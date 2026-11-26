@@ -6,9 +6,7 @@
  * Speech is queued (at most 5 pending, oldest dropped) like the original's SpeechQueue.
  */
 #include <stdio.h>
-#include <malloc.h>
 #include <ctype.h>
-#include <asndlib.h>
 #include "bs.h"
 #include "EditedJackPlaysBabySmash_bin.h"
 #include "babygigl2_bin.h"
@@ -27,6 +25,7 @@
 #define V_SPEECH 1
 #define V_FX_FIRST 2
 #define V_FX_COUNT 12
+#define SWAP16 (__BYTE_ORDER__ == __ORDER_LITTLE_ENDIAN__)
 
 typedef struct { const u8 *src; u32 size; s16 *buf; u32 bytes; } Snd;
 
@@ -45,12 +44,12 @@ static void load(Snd *s)
 {
     if (s->buf) return;
     s->bytes = (s->size + 31) & ~31u;
-    s->buf = (s16 *)memalign(32, s->bytes);
+    s->buf = (s16 *)plat_pcm_alloc(s->bytes);
     if (!s->buf) return;
     memset(s->buf, 0, s->bytes);
     for (u32 i = 0; i + 1 < s->size; i += 2)
         s->buf[i / 2] = (s16)((s->src[i] << 8) | s->src[i + 1]);
-    DCFlushRange(s->buf, s->bytes);
+    plat_pcm_flush(s->buf, s->bytes);
 }
 
 void snd_init(void)
@@ -65,8 +64,7 @@ void snd_init(void)
     snds[7].size = ccgiggle_bin_size;
     snds[8].size = laughingmice_bin_size;
     snds[9].size = scooby2_bin_size;
-    ASND_Init();
-    ASND_Pause(0);
+    plat_audio_init();
     ready = true;
 }
 
@@ -74,8 +72,7 @@ static void play_on(int voice, Snd *s, bool loop)
 {
     load(s);
     if (!s->buf) return;
-    ASND_StopVoice(voice);
-    ASND_SetVoice(voice, VOICE_MONO_16BIT, RATE, 0, s->buf, s->bytes, 255, 255, NULL);
+    plat_voice_play(voice, s->buf, s->bytes, RATE);
     (void)loop;
 }
 
@@ -95,12 +92,12 @@ void snd_bee(bool on)
 {
     if (!ready) return;
     if (on) play_on(V_BEE, &snds[SND_BEE], false);
-    else ASND_StopVoice(V_BEE);
+    else plat_voice_stop(V_BEE);
 }
 
 void snd_bee_yield(void)
 {
-    if (!ready || ASND_StatusVoice(V_BEE) == SND_WORKING) return;
+    if (!ready || plat_voice_busy(V_BEE)) return;
     play_on(V_BEE, &snds[SND_BEE], false);
 }
 
@@ -108,7 +105,7 @@ void snd_stop_all(void)
 {
     if (!ready) return;
     qn = 0;
-    for (int i = 0; i < 16; i++) ASND_StopVoice(i);
+    for (int i = 0; i < V_COUNT; i++) plat_voice_stop(i);
 }
 
 /* ---- spoken clips ----------------------------------------------------------------- */
@@ -117,7 +114,6 @@ void snd_stop_all(void)
 #define QUEUE_CAP 5
 static struct { char name[24]; s16 *buf; u32 bytes; u32 len; } clips[MAX_CLIPS + 1];
 static int nclips;
-static const char *speech_dirs[] = { "sd:/apps/babysmash/speech", "usb:/apps/babysmash/speech" };
 
 static u32 rd32be(const u8 *p) { return ((u32)p[0] << 24) | (p[1] << 16) | (p[2] << 8) | p[3]; }
 
@@ -125,13 +121,14 @@ static bool set_clip(int i, const u8 *data, u32 len)
 {
     len &= ~1u;
     if (!len) return false;
-    free(clips[i].buf);
+    plat_pcm_free(clips[i].buf);
     clips[i].bytes = (len + 31) & ~31u;
-    clips[i].buf = (s16 *)memalign(32, clips[i].bytes);
+    clips[i].buf = (s16 *)plat_pcm_alloc(clips[i].bytes);
     if (!clips[i].buf) return false;
     memset(clips[i].buf, 0, clips[i].bytes);
-    memcpy(clips[i].buf, data, len);                    /* already big-endian = native */
-    DCFlushRange(clips[i].buf, clips[i].bytes);
+    for (u32 k = 0; k + 1 < len; k += 2)                /* big-endian clips */
+        clips[i].buf[k / 2] = (s16)((data[k] << 8) | data[k + 1]);
+    plat_pcm_flush(clips[i].buf, clips[i].bytes);
     clips[i].len = len;
     return true;
 }
@@ -155,9 +152,9 @@ static bool pack_find(const char *key, const u8 **data, u32 *len)
 
 static bool file_clip(int slot, const char *dirsuffix, const char *key)
 {
-    for (unsigned d = 0; d < sizeof speech_dirs / sizeof speech_dirs[0]; d++) {
-        char path[160];
-        snprintf(path, sizeof path, "%s%s/%s.bin", speech_dirs[d], dirsuffix, key);
+    for (int d = 0; d < plat_ndirs; d++) {
+        char path[200];
+        snprintf(path, sizeof path, "%s/speech%s/%s.bin", plat_dirs[d], dirsuffix, key);
         FILE *f = fopen(path, "rb");
         if (!f) continue;
         fseek(f, 0, SEEK_END);
@@ -201,7 +198,7 @@ static Utter queue[QUEUE_CAP];
 
 static void queue_push(int a, int b, bool priority)
 {
-    if (priority) { qn = 0; ASND_StopVoice(V_SPEECH); }
+    if (priority) { qn = 0; plat_voice_stop(V_SPEECH); }
     if (qn >= QUEUE_CAP) {                              /* drop the oldest */
         memmove(&queue[0], &queue[1], sizeof(Utter) * (QUEUE_CAP - 1));
         qn--;
@@ -238,22 +235,21 @@ static void play_utterance(const Utter *u)
     const u32 la = clips[u->a].len, lb = u->b >= 0 ? clips[u->b].len : 0;
     const u32 bytes = (la + lb + 31) & ~31u;
     if (bytes > mix_cap) {
-        free(mix);
-        mix = (s16 *)memalign(32, bytes);
+        plat_pcm_free(mix);
+        mix = (s16 *)plat_pcm_alloc(bytes);
         mix_cap = mix ? bytes : 0;
     }
     if (!mix) return;
     memset(mix, 0, bytes);
     memcpy(mix, clips[u->a].buf, la);
     if (u->b >= 0) memcpy((u8 *)mix + la, clips[u->b].buf, lb);
-    DCFlushRange(mix, bytes);
-    ASND_StopVoice(V_SPEECH);
-    ASND_SetVoice(V_SPEECH, VOICE_MONO_16BIT, RATE, 0, mix, bytes, 255, 255, NULL);
+    plat_pcm_flush(mix, bytes);
+    plat_voice_play(V_SPEECH, mix, bytes, RATE);
 }
 
 void snd_update(void)
 {
-    if (!ready || !qn || ASND_StatusVoice(V_SPEECH) == SND_WORKING) return;
+    if (!ready || !qn || plat_voice_busy(V_SPEECH)) return;
     const Utter u = queue[0];
     memmove(&queue[0], &queue[1], sizeof(Utter) * (QUEUE_CAP - 1));
     qn--;

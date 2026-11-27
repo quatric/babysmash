@@ -9,7 +9,7 @@ there are no image assets. Sounds and the word list are the originals.
 
 | Console | Toolchain | Video / audio | Input | Updates |
 | --- | --- | --- | --- | --- |
-| Wii | devkitPPC, libogc | GRRLIB, ASND | [libwiiinput](https://github.com/quatric/libwiiinput) | [libwiiupdate](https://github.com/quatric/libwiiupdate) |
+| Wii | devkitPPC, libogc2 | GRRLIB, ASND | [libwiiinput](https://github.com/quatric/libwiiinput) | [libwiiupdate](https://github.com/quatric/libwiiupdate) |
 | Wii U | devkitPPC, wut | SDL2 | [libwiiuinput](https://github.com/quatric/libwiiuinput) | [libwiiuupdate](https://github.com/quatric/libwiiuupdate) |
 | 3DS | devkitARM, libctru | citro2d, NDSP (needs the DSP firmware dump) | buttons, circle pad, touch screen | [lib3dsupdate](https://github.com/quatric/lib3dsupdate) |
 | Switch | devkitA64, libnx | SDL2 | [libswitchinput](https://github.com/quatric/libswitchinput) | [libswitchupdate](https://github.com/quatric/libswitchupdate) |
@@ -106,7 +106,7 @@ localisation of spoken names (English only).
 
 ## Building
 
-Needs devkitPro with devkitPPC and libogc, plus a few portlibs built into `./portlibs`:
+Needs devkitPro with devkitPPC and libogc2, plus a few portlibs built into `./portlibs`:
 
     ./scripts/build_controller_portlibs.sh   # libwiidrc, libwupc, libsicksaxis
     ./scripts/build_grrlib.sh                # GRRLIB

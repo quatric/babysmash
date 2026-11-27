@@ -11,7 +11,7 @@ const char *const plat_dirs[] = { "sd:/apps/babysmash", "usb:/apps/babysmash" };
 const int plat_ndirs = 2;
 
 static volatile bool quit_flag, power_flag;
-static void sys_reset_cb(u32 irq, void *ctx) { (void)irq; (void)ctx; quit_flag = true; }
+static void sys_reset_cb(void) { quit_flag = true; }
 static void sys_power_cb(void) { power_flag = true; }
 static void wpad_power_cb(s32 chan) { (void)chan; power_flag = true; }
 

@@ -3,7 +3,7 @@
 #include "bs.h"
 
 #define OWNER "quatric"
-#define REPO  "babysmash-homebrew"
+#define REPO  "babysmash"
 
 #if defined(BS_WII)
 #include <wiiupdate.h>

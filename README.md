@@ -17,7 +17,7 @@ there are no image assets. Sounds and the word list are the originals.
 ## Build
 
 ```sh
-git clone --recursive https://github.com/quatric/babysmash-homebrew
+git clone --recursive https://github.com/quatric/babysmash
 export DEVKITPRO=/opt/devkitpro DEVKITPPC=$DEVKITPRO/devkitPPC DEVKITARM=$DEVKITPRO/devkitARM
 ./scripts/build_controller_portlibs.sh && ./scripts/build_grrlib.sh   # Wii only, once
 make                    # Wii: boot.dol (apps/babysmash on the SD card)

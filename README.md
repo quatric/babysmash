@@ -129,3 +129,11 @@ Original game, sounds and word list: Scott Hanselman, MIT (see `LICENSE.babysmas
 Speech: [espeak-ng](https://github.com/espeak-ng/espeak-ng) (GPL). Controller libraries: [libwiidrc](https://github.com/FIX94/libwiidrc),
 [libwupc](https://github.com/FIX94/libwupc), [libsicksaxis](https://github.com/xerpi/libsicksaxis),
 [GRRLIB](https://github.com/GRRLIB/GRRLIB).
+
+
+---
+
+## Contact
+
+- Email: quatricsoftware@gmail.com
+- Discord: https://discord.gg/GDsUqK498S

@@ -44,15 +44,24 @@ void settings_load(void)
             char k[32];
             int v;
             if (sscanf(line, "%31[^=]=%d", k, &v) != 2) continue;
-            if (!strcmp(k, "force_upper")) cfg.force_upper = v;
-            else if (!strcmp(k, "fade_away")) cfg.fade_away = v;
-            else if (!strcmp(k, "effects")) cfg.effects = v;
-            else if (!strcmp(k, "mouse_draw")) cfg.mouse_draw = v;
-            else if (!strcmp(k, "faces")) cfg.faces = v;
-            else if (!strcmp(k, "fade_after")) cfg.fade_after = v;
-            else if (!strcmp(k, "clear_after")) cfg.clear_after = v;
-            else if (!strcmp(k, "sounds")) cfg.sounds = v;
-            else if (!strcmp(k, "cursor")) cfg.cursor = v;
+            if (!strcmp(k, "force_upper"))
+                cfg.force_upper = v;
+            else if (!strcmp(k, "fade_away"))
+                cfg.fade_away = v;
+            else if (!strcmp(k, "effects"))
+                cfg.effects = v;
+            else if (!strcmp(k, "mouse_draw"))
+                cfg.mouse_draw = v;
+            else if (!strcmp(k, "faces"))
+                cfg.faces = v;
+            else if (!strcmp(k, "fade_after"))
+                cfg.fade_after = v;
+            else if (!strcmp(k, "clear_after"))
+                cfg.clear_after = v;
+            else if (!strcmp(k, "sounds"))
+                cfg.sounds = v;
+            else if (!strcmp(k, "cursor"))
+                cfg.cursor = v;
         }
         fclose(f);
         break;
@@ -69,10 +78,11 @@ bool settings_save(void)
         snprintf(path, sizeof path, "%s/settings.cfg", dirs[d]);
         FILE *f = fopen(path, "w");
         if (!f) continue;
-        fprintf(f, "force_upper=%d\nfade_away=%d\neffects=%d\nmouse_draw=%d\nfaces=%d\n"
-                   "fade_after=%d\nclear_after=%d\nsounds=%d\ncursor=%d\n",
-                cfg.force_upper, cfg.fade_away, cfg.effects, cfg.mouse_draw, cfg.faces,
-                cfg.fade_after, cfg.clear_after, cfg.sounds, cfg.cursor);
+        fprintf(f,
+                "force_upper=%d\nfade_away=%d\neffects=%d\nmouse_draw=%d\nfaces=%d\n"
+                "fade_after=%d\nclear_after=%d\nsounds=%d\ncursor=%d\n",
+                cfg.force_upper, cfg.fade_away, cfg.effects, cfg.mouse_draw, cfg.faces, cfg.fade_after, cfg.clear_after,
+                cfg.sounds, cfg.cursor);
         fclose(f);
         return true;
     }

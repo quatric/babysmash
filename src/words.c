@@ -19,13 +19,15 @@ void words_init(void)
     memcpy(buf, words_bin, n);
     buf[n] = 0;
     int cap = 1;
-    for (u32 i = 0; i < n; i++) if (buf[i] == '\n') cap++;
+    for (u32 i = 0; i < n; i++)
+        if (buf[i] == '\n') cap++;
     list = (const char **)malloc(sizeof(char *) * cap);
     if (!list) return;
     char *p = buf;
     while (*p) {
         char *e = p;
-        while (*e && *e != '\n') e++;
+        while (*e && *e != '\n')
+            e++;
         const bool more = *e != 0;
         *e = 0;
         if (e > p) list[nwords++] = p;

@@ -7,15 +7,14 @@
 #include <ctype.h>
 #include "bs.h"
 
-const char *shape_names[SH_COUNT] = {
-    "Circle", "Oval", "Rectangle", "Hexagon", "Trapezoid", "Star", "Square", "Triangle", "Heart"
-};
+const char *shape_names[SH_COUNT] = {"Circle", "Oval",   "Rectangle", "Hexagon", "Trapezoid",
+                                     "Star",   "Square", "Triangle",  "Heart"};
 
 /* System.Windows.Media.Colors values used by the original */
 const BsColor bs_colors[BS_COLORS] = {
-    { 255, 0, 0, "Red" }, { 0, 0, 255, "Blue" }, { 255, 255, 0, "Yellow" },
-    { 0, 128, 0, "Green" }, { 128, 0, 128, "Purple" }, { 255, 192, 203, "Pink" },
-    { 255, 165, 0, "Orange" }, { 210, 180, 140, "Tan" }, { 128, 128, 128, "Gray" },
+    {255, 0, 0, "Red"},      {0, 0, 255, "Blue"},     {255, 255, 0, "Yellow"},
+    {0, 128, 0, "Green"},    {128, 0, 128, "Purple"}, {255, 192, 203, "Pink"},
+    {255, 165, 0, "Orange"}, {210, 180, 140, "Tan"},  {128, 128, 128, "Gray"},
 };
 
 /* ---- triangle batch ------------------------------------------------------ */
@@ -32,15 +31,17 @@ static void b_flush(void)
 
 static void b_vert(float x, float y, u32 c)
 {
-    V[nv * 2] = x; V[nv * 2 + 1] = y;
+    V[nv * 2] = x;
+    V[nv * 2 + 1] = y;
     C[nv++] = c;
 }
 
-static void b_tri(float x0, float y0, u32 c0, float x1, float y1, u32 c1,
-                  float x2, float y2, u32 c2)
+static void b_tri(float x0, float y0, u32 c0, float x1, float y1, u32 c1, float x2, float y2, u32 c2)
 {
     if (nv + 3 > MAXV) b_flush();
-    b_vert(x0, y0, c0); b_vert(x1, y1, c1); b_vert(x2, y2, c2);
+    b_vert(x0, y0, c0);
+    b_vert(x1, y1, c1);
+    b_vert(x2, y2, c2);
 }
 
 static void b_seg(float x0, float y0, float x1, float y1, float w, u32 c)
@@ -60,11 +61,15 @@ static void b_disc(float x, float y, float r, u32 c)
         const float a = i * (6.2831853f / 8);
         const float nx = x + cosf(a) * r, ny = y + sinf(a) * r;
         b_tri(x, y, c, px, py, c, nx, ny, c);
-        px = nx; py = ny;
+        px = nx;
+        py = ny;
     }
 }
 
-static int clamp255(int v) { return v < 0 ? 0 : v > 255 ? 255 : v; }
+static int clamp255(int v)
+{
+    return v < 0 ? 0 : v > 255 ? 255 : v;
+}
 
 /* Fading blends towards the WhiteSmoke background (opaque) instead of using alpha, so the
  * overlapping layers of one figure never show through each other. */
@@ -107,22 +112,30 @@ static void build_shapes(void)
         shp_add(SH_CIRCLE, cosf(a), sinf(a));
         shp_add(SH_OVAL, cosf(a), sinf(a) * 0.66f);
     }
-    shp_add(SH_RECT, -1, -0.62f); shp_add(SH_RECT, 1, -0.62f);
-    shp_add(SH_RECT, 1, 0.62f);   shp_add(SH_RECT, -1, 0.62f);
-    shp_add(SH_SQUARE, -0.8f, -0.8f); shp_add(SH_SQUARE, 0.8f, -0.8f);
-    shp_add(SH_SQUARE, 0.8f, 0.8f);   shp_add(SH_SQUARE, -0.8f, 0.8f);
+    shp_add(SH_RECT, -1, -0.62f);
+    shp_add(SH_RECT, 1, -0.62f);
+    shp_add(SH_RECT, 1, 0.62f);
+    shp_add(SH_RECT, -1, 0.62f);
+    shp_add(SH_SQUARE, -0.8f, -0.8f);
+    shp_add(SH_SQUARE, 0.8f, -0.8f);
+    shp_add(SH_SQUARE, 0.8f, 0.8f);
+    shp_add(SH_SQUARE, -0.8f, 0.8f);
     for (int i = 0; i < 6; i++) {
         const float a = i * (6.2831853f / 6);
         shp_add(SH_HEXAGON, cosf(a), sinf(a));
     }
-    shp_add(SH_TRAPEZOID, -0.6f, -0.7f); shp_add(SH_TRAPEZOID, 0.6f, -0.7f);
-    shp_add(SH_TRAPEZOID, 1, 0.7f);      shp_add(SH_TRAPEZOID, -1, 0.7f);
+    shp_add(SH_TRAPEZOID, -0.6f, -0.7f);
+    shp_add(SH_TRAPEZOID, 0.6f, -0.7f);
+    shp_add(SH_TRAPEZOID, 1, 0.7f);
+    shp_add(SH_TRAPEZOID, -1, 0.7f);
     for (int i = 0; i < 10; i++) {
         const float a = -1.5707963f + i * (6.2831853f / 10);
         const float r = (i & 1) ? 0.42f : 1.0f;
         shp_add(SH_STAR, cosf(a) * r, sinf(a) * r);
     }
-    shp_add(SH_TRIANGLE, 0, -1); shp_add(SH_TRIANGLE, 1, 0.75f); shp_add(SH_TRIANGLE, -1, 0.75f);
+    shp_add(SH_TRIANGLE, 0, -1);
+    shp_add(SH_TRIANGLE, 1, 0.75f);
+    shp_add(SH_TRIANGLE, -1, 0.75f);
 
     /* heart: classic parametric curve, recentred on its bounding box */
     float hx[48], hy[48], minx = 1e9f, maxx = -1e9f, miny = 1e9f, maxy = -1e9f;
@@ -138,7 +151,8 @@ static void build_shapes(void)
     }
     const float cx = (minx + maxx) / 2, cy = (miny + maxy) / 2;
     const float sc = 1.0f / fmaxf(maxx - minx, maxy - miny) * 2.0f;
-    for (int i = 0; i < 48; i++) shp_add(SH_HEART, (hx[i] - cx) * sc, (hy[i] - cy) * sc);
+    for (int i = 0; i < 48; i++)
+        shp_add(SH_HEART, (hx[i] - cx) * sc, (hy[i] - cy) * sc);
 }
 
 /* ---- stroke font -------------------------------------------------------------- */
@@ -228,7 +242,12 @@ static const char *punct_src[13] = {
     "0.6,0.8 3.2,3 0.6,5.2",
 };
 
-typedef struct { int ns; short first[4]; short count[4]; float p[28][2]; } Glyph;
+typedef struct {
+    int ns;
+    short first[4];
+    short count[4];
+    float p[28][2];
+} Glyph;
 #define NGLYPH (36 + 26 + 13)
 static Glyph glyphs[NGLYPH];
 
@@ -244,8 +263,11 @@ static void parse_glyph(Glyph *g, const char *s)
             if (*e != ',') return;
             const float y = strtof(e + 1, &e2);
             s = e2;
-            g->p[np][0] = x; g->p[np][1] = y; np++;
-            while (*s == ' ') s++;
+            g->p[np][0] = x;
+            g->p[np][1] = y;
+            np++;
+            while (*s == ' ')
+                s++;
         }
         g->count[g->ns] = np - g->first[g->ns];
         g->ns++;
@@ -266,8 +288,8 @@ static int glyph_index(char ch)
 static int hand_tri[40][3];
 static int hand_ntri;
 static const float HAND[][2] = {
-    {6,1},{7,0},{9,0},{10,1},{10,8},{11,7},{13,7},{14,8},{14,9},{15,8},{17,8},{18,9},{18,10},
-    {19,10},{21,10},{22,11},{22,18},{20,22},{11,22},{8,18},{4,13},{3,11},{4,10},{6,12},
+    {6, 1},   {7, 0},   {9, 0},   {10, 1},  {10, 8},  {11, 7},  {13, 7},  {14, 8}, {14, 9}, {15, 8}, {17, 8}, {18, 9},
+    {18, 10}, {19, 10}, {21, 10}, {22, 11}, {22, 18}, {20, 22}, {11, 22}, {8, 18}, {4, 13}, {3, 11}, {4, 10}, {6, 12},
 };
 #define HAND_N ((int)(sizeof HAND / sizeof HAND[0]))
 
@@ -285,7 +307,12 @@ static void ear_clip(void)
         area += a[0] * b[1] - b[0] * a[1];
         idx[i] = i;
     }
-    if (area < 0) for (int i = 0; i < m / 2; i++) { const int t = idx[i]; idx[i] = idx[m - 1 - i]; idx[m - 1 - i] = t; }
+    if (area < 0)
+        for (int i = 0; i < m / 2; i++) {
+            const int t = idx[i];
+            idx[i] = idx[m - 1 - i];
+            idx[m - 1 - i] = t;
+        }
     int guard = 0;
     while (m > 3 && guard++ < 200) {
         bool clipped = false;
@@ -297,19 +324,25 @@ static void ear_clip(void)
                 const int q = idx[j];
                 if (q == a || q == b || q == c) continue;
                 if (cross3(HAND[a], HAND[b], HAND[q]) >= 0 && cross3(HAND[b], HAND[c], HAND[q]) >= 0 &&
-                    cross3(HAND[c], HAND[a], HAND[q]) >= 0) ok = false;
+                    cross3(HAND[c], HAND[a], HAND[q]) >= 0)
+                    ok = false;
             }
             if (!ok) continue;
-            hand_tri[hand_ntri][0] = a; hand_tri[hand_ntri][1] = b; hand_tri[hand_ntri][2] = c;
+            hand_tri[hand_ntri][0] = a;
+            hand_tri[hand_ntri][1] = b;
+            hand_tri[hand_ntri][2] = c;
             hand_ntri++;
-            for (int k = i; k < m - 1; k++) idx[k] = idx[k + 1];
+            for (int k = i; k < m - 1; k++)
+                idx[k] = idx[k + 1];
             m--;
             clipped = true;
         }
         if (!clipped) break;
     }
     if (m == 3) {
-        hand_tri[hand_ntri][0] = idx[0]; hand_tri[hand_ntri][1] = idx[1]; hand_tri[hand_ntri][2] = idx[2];
+        hand_tri[hand_ntri][0] = idx[0];
+        hand_tri[hand_ntri][1] = idx[1];
+        hand_tri[hand_ntri][2] = idx[2];
         hand_ntri++;
     }
 }
@@ -317,16 +350,18 @@ static void ear_clip(void)
 void gfx_init(void)
 {
     build_shapes();
-    for (int i = 0; i < 36; i++) parse_glyph(&glyphs[i], glyph_src[i]);
-    for (int i = 0; i < 26; i++) parse_glyph(&glyphs[36 + i], lower_src[i]);
-    for (int i = 0; i < 13; i++) parse_glyph(&glyphs[62 + i], punct_src[i]);
+    for (int i = 0; i < 36; i++)
+        parse_glyph(&glyphs[i], glyph_src[i]);
+    for (int i = 0; i < 26; i++)
+        parse_glyph(&glyphs[36 + i], lower_src[i]);
+    for (int i = 0; i < 13; i++)
+        parse_glyph(&glyphs[62 + i], punct_src[i]);
     ear_clip();
     plat_video_init();
 }
 
 /* strokes of one glyph, appended to the batch. (ox,oy) = glyph centre, k = pixels per grid unit */
-static void stroke_glyph(const Glyph *g, float ox, float oy, float k, float rot,
-                         float width, float jx, float jy, u32 c)
+static void stroke_glyph(const Glyph *g, float ox, float oy, float k, float rot, float width, float jx, float jy, u32 c)
 {
     const float cr = cosf(rot), sr = sinf(rot);
     for (int s = 0; s < g->ns; s++) {
@@ -337,12 +372,16 @@ static void stroke_glyph(const Glyph *g, float ox, float oy, float k, float rot,
             const float x = ox + gx * cr - gy * sr, y = oy + gx * sr + gy * cr;
             if (i > 0) b_seg(px, py, x, y, width * k, c);
             b_disc(x, y, width * k * 0.5f, c);
-            px = x; py = y;
+            px = x;
+            py = y;
         }
     }
 }
 
-float gfx_letter_width(float h) { return h * 0.85f; }
+float gfx_letter_width(float h)
+{
+    return h * 0.85f;
+}
 
 void gfx_letter(char ch, float cx, float cy, float h, float rot, int col, float alpha)
 {
@@ -359,7 +398,10 @@ void gfx_letter(char ch, float cx, float cy, float h, float rot, int col, float 
     b_flush();
 }
 
-float gfx_text_width(float h, const char *s) { return strlen(s) * h * 0.78f; }
+float gfx_text_width(float h, const char *s)
+{
+    return strlen(s) * h * 0.78f;
+}
 
 void gfx_text(float cx, float y, float h, const char *s, u32 rgba)
 {
@@ -367,7 +409,7 @@ void gfx_text(float cx, float y, float h, const char *s, u32 rgba)
     const int n = strlen(s);
     const float x = cx - n * adv * 0.5f + adv * 0.5f;
     const float k = h / 7.0f;
-    const float fillpx = h * 0.13f + 1.0f;      /* bold enough to survive composite/480i */
+    const float fillpx = h * 0.13f + 1.0f; /* bold enough to survive composite/480i */
     /* A thin drop shadow rather than a wide outline: on a real Wii's 480i output a
      * dark stroke all around each letter bleeds into a smeared glow. */
     const float sh = h >= 18 ? 2.0f : 1.0f;
@@ -376,8 +418,7 @@ void gfx_text(float cx, float y, float h, const char *s, u32 rgba)
         const float d = pass == 0 ? sh : 0;
         for (int i = 0; i < n; i++) {
             const int gi = glyph_index(s[i]);
-            if (gi >= 0)
-                stroke_glyph(&glyphs[gi], x + i * adv + d, y + h * 0.5f + d, k, 0, fillpx / k, 0, 0, c);
+            if (gi >= 0) stroke_glyph(&glyphs[gi], x + i * adv + d, y + h * 0.5f + d, k, 0, fillpx / k, 0, 0, c);
         }
         b_flush();
     }
@@ -403,7 +444,9 @@ void gfx_bar(float x, float y, float w, float h, float frac, u32 rgba)
 }
 
 /* ---- shapes ------------------------------------------------------------------- */
-typedef struct { float cx, cy, s, cr, sr; } Tf;
+typedef struct {
+    float cx, cy, s, cr, sr;
+} Tf;
 
 static void tf_pt(const Tf *t, float px, float py, float *ox, float *oy)
 {
@@ -422,16 +465,16 @@ static void ellipse_tf(const Tf *t, float x, float y, float rx, float ry, u32 c)
         float nx, ny;
         tf_pt(t, x + cosf(a) * rx, y + sinf(a) * ry, &nx, &ny);
         b_tri(cx, cy, c, px, py, c, nx, ny, c);
-        px = nx; py = ny;
+        px = nx;
+        py = ny;
     }
 }
 
-void gfx_shape(int type, float cx, float cy, float s, float rot, int col,
-               float alpha, bool face, float blink)
+void gfx_shape(int type, float cx, float cy, float s, float rot, int col, float alpha, bool face, float blink)
 {
     if (type < 0 || type >= SH_COUNT || alpha <= 0 || s < 0.5f) return;
     const int n = shn[type];
-    const Tf t = { cx, cy, s, cosf(rot), sinf(rot) };
+    const Tf t = {cx, cy, s, cosf(rot), sinf(rot)};
     const u32 cdark = shade(col, -50, alpha), cmid = shade(col, 0, alpha), clite = shade(col, 50, alpha);
     const u32 cblk = black(alpha);
     float ox[MAXP], oy[MAXP], mx[MAXP], my[MAXP];
@@ -477,7 +520,8 @@ void gfx_shape(int type, float cx, float cy, float s, float rot, int col,
             float x, y;
             tf_pt(&t, cosf(a) * 0.3f, 0.02f + sinf(a) * 0.27f, &x, &y);
             if (i > 0) b_seg(px, py, x, y, fmaxf(2.0f, s * 0.07f), cblk);
-            px = x; py = y;
+            px = x;
+            py = y;
         }
     }
     b_flush();
@@ -495,17 +539,19 @@ void gfx_disc(float cx, float cy, float r, int col, float alpha)
         b_tri(px, py, cd, nx, ny, cd, qx, qy, cm);
         b_tri(nx, ny, cd, mx, my, cm, qx, qy, cm);
         b_tri(cx + r * 0.12f, cy - r * 0.12f, cl, qx, qy, cm, mx, my, cm);
-        px = nx; py = ny; qx = mx; qy = my;
+        px = nx;
+        py = ny;
+        qx = mx;
+        qy = my;
     }
     b_flush();
 }
 
 /* ---- visual effects (BitmapEffects): a soft halo of growing silhouettes ---------- */
-void gfx_halo(int type, char ch, float cx, float cy, float s, float rot, int col,
-              float radius, float alpha)
+void gfx_halo(int type, char ch, float cx, float cy, float s, float rot, int col, float radius, float alpha)
 {
     if (alpha <= 0) return;
-    static const float layer_alpha[3] = { 0.16f, 0.3f, 0.5f };
+    static const float layer_alpha[3] = {0.16f, 0.3f, 0.5f};
     for (int k = 0; k < 3; k++) {
         const float grow = radius * (3 - k) / 3.0f;
         const u32 c = faded(bs_colors[col].r, bs_colors[col].g, bs_colors[col].b, alpha * layer_alpha[k]);
@@ -516,7 +562,7 @@ void gfx_halo(int type, char ch, float cx, float cy, float s, float rot, int col
             stroke_glyph(&glyphs[gi], cx, cy, kk, rot, 1.9f + 2.0f * grow / kk, 0, 0, c);
             b_flush();
         } else if (type >= 0 && type < SH_COUNT) {
-            const Tf t = { cx, cy, s, cosf(rot), sinf(rot) };
+            const Tf t = {cx, cy, s, cosf(rot), sinf(rot)};
             const int n = shn[type];
             float ox[MAXP], oy[MAXP], hx, hy;
             tf_pt(&t, 0, 0, &hx, &hy);
@@ -538,11 +584,12 @@ void gfx_halo(int type, char ch, float cx, float cy, float s, float rot, int col
 /* ---- cursors: FunCursor1 (arrow) and FunCursor2 (hand), cyan -> blue gradient ---------- */
 void gfx_cursor(float x, float y, int kind)
 {
-    static const float P[7][2] = { {0, 0}, {0, 17}, {4.5f, 13}, {7.5f, 20}, {10, 19}, {7, 12}, {13, 12} };
-    static const int T[5][3] = { {0, 1, 2}, {2, 3, 4}, {2, 4, 5}, {0, 2, 5}, {0, 5, 6} };
-    static const float off[8][2] = { {-2,0},{2,0},{0,-2},{0,2},{-1.5f,-1.5f},{1.5f,-1.5f},{-1.5f,1.5f},{1.5f,1.5f} };
+    static const float P[7][2] = {{0, 0}, {0, 17}, {4.5f, 13}, {7.5f, 20}, {10, 19}, {7, 12}, {13, 12}};
+    static const int T[5][3] = {{0, 1, 2}, {2, 3, 4}, {2, 4, 5}, {0, 2, 5}, {0, 5, 6}};
+    static const float off[8][2] = {{-2, 0},        {2, 0},        {0, -2},       {0, 2},
+                                    {-1.5f, -1.5f}, {1.5f, -1.5f}, {-1.5f, 1.5f}, {1.5f, 1.5f}};
     const u32 cb = RGBA(0, 0, 0, 255), cc = RGBA(0, 255, 255, 255), cd = RGBA(0, 0, 255, 255);
-    if (kind == 1) {                                           /* arrow */
+    if (kind == 1) { /* arrow */
         const float k = 1.9f;
         for (int o = 0; o < 8; o++)
             for (int i = 0; i < 5; i++)
@@ -550,10 +597,10 @@ void gfx_cursor(float x, float y, int kind)
                       x + off[o][0] + P[T[i][1]][0] * k, y + off[o][1] + P[T[i][1]][1] * k, cb,
                       x + off[o][0] + P[T[i][2]][0] * k, y + off[o][1] + P[T[i][2]][1] * k, cb);
         for (int i = 0; i < 5; i++)
-            b_tri(x + P[T[i][0]][0] * k, y + P[T[i][0]][1] * k, T[i][0] == 0 ? cc : cd,
-                  x + P[T[i][1]][0] * k, y + P[T[i][1]][1] * k, T[i][1] == 0 ? cc : cd,
-                  x + P[T[i][2]][0] * k, y + P[T[i][2]][1] * k, T[i][2] == 0 ? cc : cd);
-    } else {                                                   /* hand, fingertip at the pointer */
+            b_tri(x + P[T[i][0]][0] * k, y + P[T[i][0]][1] * k, T[i][0] == 0 ? cc : cd, x + P[T[i][1]][0] * k,
+                  y + P[T[i][1]][1] * k, T[i][1] == 0 ? cc : cd, x + P[T[i][2]][0] * k, y + P[T[i][2]][1] * k,
+                  T[i][2] == 0 ? cc : cd);
+    } else { /* hand, fingertip at the pointer */
         const float k = 1.45f, hx = x - 8 * k, hy = y;
         for (int o = 0; o < 8; o++)
             for (int i = 0; i < hand_ntri; i++)
@@ -565,7 +612,8 @@ void gfx_cursor(float x, float y, int kind)
             u32 c[3];
             for (int v = 0; v < 3; v++) {
                 const float *q = HAND[hand_tri[i][v]];
-                px[v] = hx + q[0] * k; py[v] = hy + q[1] * k;
+                px[v] = hx + q[0] * k;
+                py[v] = hy + q[1] * k;
                 c[v] = q[1] < 6 ? cc : cd;
             }
             b_tri(px[0], py[0], c[0], px[1], py[1], c[1], px[2], py[2], c[2]);

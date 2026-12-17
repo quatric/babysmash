@@ -7,11 +7,11 @@
 #include "bs.h"
 
 #ifdef BS_SWITCH
-const char *const plat_dirs[] = { "sdmc:/switch/babysmash" };
+const char *const plat_dirs[] = {"sdmc:/switch/babysmash"};
 #define OUT_W 1280
 #define OUT_H 720
 #else
-const char *const plat_dirs[] = { "fs:/vol/external01/wiiu/apps/babysmash" };
+const char *const plat_dirs[] = {"fs:/vol/external01/wiiu/apps/babysmash"};
 #define OUT_W 1280
 #define OUT_H 720
 #endif
@@ -23,7 +23,8 @@ static bool quit_flag;
 
 void plat_init(int argc, char **argv)
 {
-    (void)argc; (void)argv;
+    (void)argc;
+    (void)argv;
 #ifdef BS_SWITCH
     romfsInit();
 #endif
@@ -44,8 +45,14 @@ bool plat_quit_requested(void)
         if (e.type == SDL_QUIT) quit_flag = true;
     return quit_flag;
 }
-bool plat_power_requested(void) { return false; }
-u64 plat_time_us(void) { return (u64)SDL_GetTicks64() * 1000; }
+bool plat_power_requested(void)
+{
+    return false;
+}
+u64 plat_time_us(void)
+{
+    return (u64)SDL_GetTicks64() * 1000;
+}
 
 void plat_video_init(void)
 {
@@ -69,13 +76,16 @@ void plat_tris(const float *xy, const u32 *rgba, int n)
         const u32 c = rgba[i];
         v[i].position.x = xy[i * 2];
         v[i].position.y = xy[i * 2 + 1];
-        v[i].color = (SDL_Color){ (Uint8)(c >> 24), (Uint8)(c >> 16), (Uint8)(c >> 8), (Uint8)c };
+        v[i].color = (SDL_Color){(Uint8)(c >> 24), (Uint8)(c >> 16), (Uint8)(c >> 8), (Uint8)c};
         v[i].tex_coord.x = v[i].tex_coord.y = 0;
     }
     SDL_RenderGeometry(ren, NULL, v, n, NULL, 0);
 }
 
-void plat_present(void) { SDL_RenderPresent(ren); }
+void plat_present(void)
+{
+    SDL_RenderPresent(ren);
+}
 
 /* the input library reports the 1280x720 output; the 640x480 view is centred in it */
 void plat_map_pointer(float *x, float *y)
@@ -102,7 +112,10 @@ u32 *plat_grab(int *w, int *h)
 
 /* ---- audio: a software mixer of V_COUNT voices, 16-bit mono 22.05 kHz -------------- */
 #define RATE 22050
-static struct { const s16 *buf; u32 pos, len; } voices[V_COUNT];
+static struct {
+    const s16 *buf;
+    u32 pos, len;
+} voices[V_COUNT];
 static SDL_AudioDeviceID dev;
 
 static void mix(void *ud, Uint8 *out, int bytes)
@@ -123,13 +136,23 @@ static void mix(void *ud, Uint8 *out, int bytes)
 
 void plat_audio_init(void)
 {
-    SDL_AudioSpec want = { .freq = RATE, .format = AUDIO_S16SYS, .channels = 1, .samples = 1024, .callback = mix };
+    SDL_AudioSpec want = {.freq = RATE, .format = AUDIO_S16SYS, .channels = 1, .samples = 1024, .callback = mix};
     dev = SDL_OpenAudioDevice(NULL, 0, &want, NULL, 0);
     if (dev) SDL_PauseAudioDevice(dev, 0);
 }
-void *plat_pcm_alloc(u32 bytes) { return malloc(bytes); }
-void plat_pcm_free(void *p) { free(p); }
-void plat_pcm_flush(void *p, u32 bytes) { (void)p; (void)bytes; }
+void *plat_pcm_alloc(u32 bytes)
+{
+    return malloc(bytes);
+}
+void plat_pcm_free(void *p)
+{
+    free(p);
+}
+void plat_pcm_flush(void *p, u32 bytes)
+{
+    (void)p;
+    (void)bytes;
+}
 
 /* bytes are those of the sample rate the data was made for; only 22.05 kHz is used */
 void plat_voice_play(int v, const s16 *buf, u32 bytes, int rate)
@@ -149,4 +172,7 @@ void plat_voice_stop(int v)
     voices[v].buf = NULL;
     SDL_UnlockAudioDevice(dev);
 }
-bool plat_voice_busy(int v) { return voices[v].buf != NULL; }
+bool plat_voice_busy(int v)
+{
+    return voices[v].buf != NULL;
+}

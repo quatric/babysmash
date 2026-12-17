@@ -20,24 +20,36 @@
 #include "smallbumblebee_bin.h"
 #include "speech_bin.h"
 
-#define RATE 22050
-#define V_BEE 0
-#define V_SPEECH 1
+#define RATE       22050
+#define V_BEE      0
+#define V_SPEECH   1
 #define V_FX_FIRST 2
 #define V_FX_COUNT 12
-#define SWAP16 (__BYTE_ORDER__ == __ORDER_LITTLE_ENDIAN__)
+#define SWAP16     (__BYTE_ORDER__ == __ORDER_LITTLE_ENDIAN__)
 
-typedef struct { const u8 *src; u32 size; s16 *buf; u32 bytes; } Snd;
+typedef struct {
+    const u8 *src;
+    u32 size;
+    s16 *buf;
+    u32 bytes;
+} Snd;
 
 static Snd snds[] = {
-    { EditedJackPlaysBabySmash_bin, 0 }, { rising_bin, 0 }, { falling_bin, 0 }, { smallbumblebee_bin, 0 },
-    { giggle_bin, 0 }, { babylaugh_bin, 0 }, { babygigl2_bin, 0 },
-    { ccgiggle_bin, 0 }, { laughingmice_bin, 0 }, { scooby2_bin, 0 },
+    {EditedJackPlaysBabySmash_bin, 0},
+    {rising_bin, 0},
+    {falling_bin, 0},
+    {smallbumblebee_bin, 0},
+    {giggle_bin, 0},
+    {babylaugh_bin, 0},
+    {babygigl2_bin, 0},
+    {ccgiggle_bin, 0},
+    {laughingmice_bin, 0},
+    {scooby2_bin, 0},
 };
 #define NSND ((int)(sizeof snds / sizeof snds[0]))
 
 static bool ready;
-static int qn;                                     /* pending speech (see below) */
+static int qn; /* pending speech (see below) */
 static int next_voice;
 
 static void load(Snd *s)
@@ -91,8 +103,10 @@ void snd_laugh(void)
 void snd_bee(bool on)
 {
     if (!ready) return;
-    if (on) play_on(V_BEE, &snds[SND_BEE], false);
-    else plat_voice_stop(V_BEE);
+    if (on)
+        play_on(V_BEE, &snds[SND_BEE], false);
+    else
+        plat_voice_stop(V_BEE);
 }
 
 void snd_bee_yield(void)
@@ -105,17 +119,26 @@ void snd_stop_all(void)
 {
     if (!ready) return;
     qn = 0;
-    for (int i = 0; i < V_COUNT; i++) plat_voice_stop(i);
+    for (int i = 0; i < V_COUNT; i++)
+        plat_voice_stop(i);
 }
 
 /* ---- spoken clips ----------------------------------------------------------------- */
 #define MAX_CLIPS 80
 #define WORD_SLOT MAX_CLIPS
 #define QUEUE_CAP 5
-static struct { char name[24]; s16 *buf; u32 bytes; u32 len; } clips[MAX_CLIPS + 1];
+static struct {
+    char name[24];
+    s16 *buf;
+    u32 bytes;
+    u32 len;
+} clips[MAX_CLIPS + 1];
 static int nclips;
 
-static u32 rd32be(const u8 *p) { return ((u32)p[0] << 24) | (p[1] << 16) | (p[2] << 8) | p[3]; }
+static u32 rd32be(const u8 *p)
+{
+    return ((u32)p[0] << 24) | (p[1] << 16) | (p[2] << 8) | p[3];
+}
 
 static bool set_clip(int i, const u8 *data, u32 len)
 {
@@ -126,7 +149,7 @@ static bool set_clip(int i, const u8 *data, u32 len)
     clips[i].buf = (s16 *)plat_pcm_alloc(clips[i].bytes);
     if (!clips[i].buf) return false;
     memset(clips[i].buf, 0, clips[i].bytes);
-    for (u32 k = 0; k + 1 < len; k += 2)                /* big-endian clips */
+    for (u32 k = 0; k + 1 < len; k += 2) /* big-endian clips */
         clips[i].buf[k / 2] = (s16)((data[k] << 8) | data[k + 1]);
     plat_pcm_flush(clips[i].buf, clips[i].bytes);
     clips[i].len = len;
@@ -172,7 +195,8 @@ static bool file_clip(int slot, const char *dirsuffix, const char *key)
 static void lower_key(char *key, const char *name)
 {
     int i;
-    for (i = 0; name[i] && i < 23; i++) key[i] = tolower((unsigned char)name[i]);
+    for (i = 0; name[i] && i < 23; i++)
+        key[i] = tolower((unsigned char)name[i]);
     key[i] = 0;
 }
 
@@ -188,18 +212,25 @@ static int clip_get(const char *name)
     clips[i].buf = NULL;
     const u8 *data;
     u32 len;
-    if (pack_find(key, &data, &len)) set_clip(i, data, len);
-    else file_clip(i, "", key);
+    if (pack_find(key, &data, &len))
+        set_clip(i, data, len);
+    else
+        file_clip(i, "", key);
     return clips[i].buf ? i : -1;
 }
 
-typedef struct { int a, b; } Utter;
+typedef struct {
+    int a, b;
+} Utter;
 static Utter queue[QUEUE_CAP];
 
 static void queue_push(int a, int b, bool priority)
 {
-    if (priority) { qn = 0; plat_voice_stop(V_SPEECH); }
-    if (qn >= QUEUE_CAP) {                              /* drop the oldest */
+    if (priority) {
+        qn = 0;
+        plat_voice_stop(V_SPEECH);
+    }
+    if (qn >= QUEUE_CAP) { /* drop the oldest */
         memmove(&queue[0], &queue[1], sizeof(Utter) * (QUEUE_CAP - 1));
         qn--;
     }

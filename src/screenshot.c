@@ -39,11 +39,14 @@ bool screenshot_save(char *outname, int outlen)
         char dir[160], path[200];
         mkdir(plat_dirs[r], 0777);
         snprintf(dir, sizeof dir, "%s/saves", plat_dirs[r]);
-        mkdir(dir, 0777);                                /* ok if it already exists */
+        mkdir(dir, 0777); /* ok if it already exists */
         for (int n = 1; n < 10000; n++) {
             snprintf(path, sizeof path, "%s/babysmash-%03d.png", dir, n);
             FILE *f = fopen(path, "rb");
-            if (f) { fclose(f); continue; }
+            if (f) {
+                fclose(f);
+                continue;
+            }
             if (write_png(path, px, w, h)) {
                 snprintf(outname, outlen, "babysmash-%03d.png", n);
                 saved = true;
@@ -55,5 +58,10 @@ bool screenshot_save(char *outname, int outlen)
     return saved;
 }
 #else
-bool screenshot_save(char *outname, int outlen) { (void)outname; (void)outlen; return false; }
+bool screenshot_save(char *outname, int outlen)
+{
+    (void)outname;
+    (void)outlen;
+    return false;
+}
 #endif

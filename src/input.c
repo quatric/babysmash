@@ -37,7 +37,7 @@ static char hid_to_char(u8 c)
     if (c >= 0x04 && c <= 0x1d) return 'A' + (c - 0x04);
     if (c >= 0x1e && c <= 0x26) return '1' + (c - 0x1e);
     if (c == 0x27) return '0';
-    if (c >= 0x59 && c <= 0x61) return '1' + (c - 0x59);   /* keypad */
+    if (c >= 0x59 && c <= 0x61) return '1' + (c - 0x59); /* keypad */
     if (c == 0x62) return '0';
     return 0;
 }
@@ -46,10 +46,18 @@ static char hid_to_char(u8 c)
 static void stick(const char *src, float x, float y)
 {
     const float m = sqrtf(x * x + y * y);
-    if (m > 1.0f) { x /= m; y /= m; }
+    if (m > 1.0f) {
+        x /= m;
+        y /= m;
+    }
     const float mm = m > 1.0f ? 1.0f : m;
     if (mm < 0.18f) return;
-    if (mm > best_mag) { best_mag = mm; best_x = x; best_y = y; best_src = src; }
+    if (mm > best_mag) {
+        best_mag = mm;
+        best_x = x;
+        best_y = y;
+        best_src = src;
+    }
 }
 
 static u32 map_buttons(u32 b)
@@ -76,8 +84,7 @@ static void lib_stick(int which)
 {
     float x, y;
     const char *src;
-    if (INPUT_Stick(which, &x, &y, &src) > 0)
-        stick(src, x, -y);
+    if (INPUT_Stick(which, &x, &y, &src) > 0) stick(src, x, -y);
 }
 
 static void smash_push(char c)
@@ -95,9 +102,18 @@ static char rand_char(void)
     return 0;
 }
 
-static bool mod_ctrl(void)  { return (INPUT_KeyModifiers() & INPUT_MOD_CTRL) != 0; }
-static bool mod_shift(void) { return (INPUT_KeyModifiers() & INPUT_MOD_SHIFT) != 0; }
-static bool mod_alt(void)   { return (INPUT_KeyModifiers() & INPUT_MOD_ALT) != 0; }
+static bool mod_ctrl(void)
+{
+    return (INPUT_KeyModifiers() & INPUT_MOD_CTRL) != 0;
+}
+static bool mod_shift(void)
+{
+    return (INPUT_KeyModifiers() & INPUT_MOD_SHIFT) != 0;
+}
+static bool mod_alt(void)
+{
+    return (INPUT_KeyModifiers() & INPUT_MOD_ALT) != 0;
+}
 
 /* ---- public ------------------------------------------------------------- */
 void input_init(void)
@@ -107,7 +123,7 @@ void input_init(void)
     INPUT_SetScreenSize(SCR_W, SCR_H);
 #endif
 #ifdef BS_HAVE_TOUCH
-    INPUT_SetTouchButton(WPAD_BUTTON_A);               /* a touch is a click */
+    INPUT_SetTouchButton(WPAD_BUTTON_A); /* a touch is a click */
 #endif
     /* Every key smashes; none of them stands in for a controller button. */
     INPUT_KeyboardMapClear();
@@ -123,7 +139,8 @@ void input_shutdown(void)
     /* WPAD_Shutdown frees the Wii Remote state while the Bluetooth stack can
      * still deliver events for it, which crashes in libogc's __wpad_eventCB.
      * Disconnect the remotes first and let their events drain. */
-    for (int ch = 0; ch < WPAD_MAX_WIIMOTES; ch++) WPAD_Disconnect(ch);
+    for (int ch = 0; ch < WPAD_MAX_WIIMOTES; ch++)
+        WPAD_Disconnect(ch);
     usleep(300000);
 #endif
     INPUT_Shutdown();
@@ -182,7 +199,10 @@ void input_update(void)
         if (mbtn & INPUT_MOUSE_RIGHT) held |= IN_RCLICK;
         if (mbtn & INPUT_MOUSE_MIDDLE) held |= IN_MCLICK;
         if ((mbtn & 7) == 7) opt = true;
-        if (mdx != 0 || mdy != 0) { in.source = "Mouse"; active = true; }
+        if (mdx != 0 || mdy != 0) {
+            in.source = "Mouse";
+            active = true;
+        }
     }
 
     /* USB keyboard: letters/digits keep their glyph, every other key is a shape (as in the
@@ -190,17 +210,26 @@ void input_update(void)
      * Ctrl-Shift-Alt-O held opens the options. */
     {
         input_key_event ev;
-        while (INPUT_KeyPop(&ev)) {                                     /* modifiers alone are not queued */
+        while (INPUT_KeyPop(&ev)) { /* modifiers alone are not queued */
             const u8 code = ev.code;
-            if (code == 0x52) nav |= NAV_UP;
-            else if (code == 0x51) nav |= NAV_DOWN;
-            else if (code == 0x50) nav |= NAV_LEFT;
-            else if (code == 0x4f) nav |= NAV_RIGHT;
-            else if (code == 0x28 || code == 0x58) nav |= NAV_OK;
-            else if (code == 0x29) nav |= NAV_BACK;
-            if (mod_ctrl() && mod_shift() && mod_alt()) continue;       /* arming the options gesture */
-            if (mod_alt() && code == 0x3d) continue;                    /* Alt-F4 */
-            if (code == 0x45 || code == 0x46) { in.shot_key = true; continue; }   /* F12 / PrtSc */
+            if (code == 0x52)
+                nav |= NAV_UP;
+            else if (code == 0x51)
+                nav |= NAV_DOWN;
+            else if (code == 0x50)
+                nav |= NAV_LEFT;
+            else if (code == 0x4f)
+                nav |= NAV_RIGHT;
+            else if (code == 0x28 || code == 0x58)
+                nav |= NAV_OK;
+            else if (code == 0x29)
+                nav |= NAV_BACK;
+            if (mod_ctrl() && mod_shift() && mod_alt()) continue; /* arming the options gesture */
+            if (mod_alt() && code == 0x3d) continue;              /* Alt-F4 */
+            if (code == 0x45 || code == 0x46) {
+                in.shot_key = true;
+                continue;
+            } /* F12 / PrtSc */
             smash_push(hid_to_char(code));
             in.source = "Keyboard";
             active = true;
@@ -208,7 +237,10 @@ void input_update(void)
         in.exit_now = mod_alt() && INPUT_KeyHeld(0x3d);
         bool others = false;
         for (int k = 0; k < 256; k++)
-            if (INPUT_KeyHeld(k) && k != 0x12 && !(k >= 0xe0 && k <= 0xe7)) { others = true; break; }
+            if (INPUT_KeyHeld(k) && k != 0x12 && !(k >= 0xe0 && k <= 0xe7)) {
+                others = true;
+                break;
+            }
         if (mod_ctrl() && mod_shift() && mod_alt() && INPUT_KeyHeld(0x12) && !others) opt = true;
     }
 
@@ -233,11 +265,10 @@ void input_update(void)
     /* every non-click button press is a smash */
     {
         const u32 down = held & ~prev_held;
-        static const u32 smash_bits[] = { IN_B, IN_1, IN_2, IN_PLUS, IN_MINUS, IN_UP, IN_DOWN,
-                                          IN_LEFT, IN_RIGHT };
+        static const u32 smash_bits[] = {IN_B, IN_1, IN_2, IN_PLUS, IN_MINUS, IN_UP, IN_DOWN, IN_LEFT, IN_RIGHT};
         for (unsigned i = 0; i < sizeof smash_bits / sizeof smash_bits[0]; i++)
             if (down & smash_bits[i]) smash_push(rand_char());
-        if (down & (IN_MCLICK | IN_RCLICK)) smash_push(0);              /* mouse: a shape */
+        if (down & (IN_MCLICK | IN_RCLICK)) smash_push(0); /* mouse: a shape */
         if (down & IN_UP) nav |= NAV_UP;
         if (down & IN_DOWN) nav |= NAV_DOWN;
         if (down & IN_LEFT) nav |= NAV_LEFT;
@@ -256,6 +287,9 @@ void input_update(void)
         prev_held = held;
     }
 
-    if (active) idle_frames = 0; else if (idle_frames < 9999) idle_frames++;
+    if (active)
+        idle_frames = 0;
+    else if (idle_frames < 9999)
+        idle_frames++;
     in.cursor_on = idle_frames < 360;
 }

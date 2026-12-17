@@ -22,7 +22,10 @@ static uint32_t fold(u32 k)
     return r;
 }
 
-int32_t INPUT_Init(void) { return 0; }
+int32_t INPUT_Init(void)
+{
+    return 0;
+}
 void INPUT_Shutdown(void) {}
 
 void INPUT_Update(void)
@@ -35,18 +38,33 @@ void INPUT_Update(void)
     held = h;
 }
 
-uint32_t INPUT_ButtonsHeld(void) { return held; }
-uint32_t INPUT_ButtonsDown(void) { return down; }
-const char *INPUT_Source(void) { return held || touching ? "3DS" : ""; }
+uint32_t INPUT_ButtonsHeld(void)
+{
+    return held;
+}
+uint32_t INPUT_ButtonsDown(void)
+{
+    return down;
+}
+const char *INPUT_Source(void)
+{
+    return held || touching ? "3DS" : "";
+}
 
 float INPUT_Stick(int which, float *x, float *y, const char **src)
 {
     circlePosition cp;
-    if (which == INPUT_STICK_LEFT) hidCircleRead(&cp);
-    else hidCstickRead(&cp);
+    if (which == INPUT_STICK_LEFT)
+        hidCircleRead(&cp);
+    else
+        hidCstickRead(&cp);
     float fx = cp.dx / 156.0f, fy = cp.dy / 156.0f, l = fx * fx + fy * fy;
     l = l > 0 ? __builtin_sqrtf(l) : 0;
-    if (l > 1) { fx /= l; fy /= l; l = 1; }
+    if (l > 1) {
+        fx /= l;
+        fy /= l;
+        l = 1;
+    }
     if (x) *x = fx;
     if (y) *y = fy;
     if (src) *src = "3DS";
@@ -61,11 +79,36 @@ bool INPUT_Touch(int *x, int *y)
     if (y) *y = tp.py * 2;
     return true;
 }
-void INPUT_SetTouchButton(uint32_t b) { touch_button = b; }
-bool INPUT_Pointer(float *x, float *y) { (void)x; (void)y; return false; }
-void INPUT_MouseDelta(int *dx, int *dy, int *wheel) { *dx = *dy = *wheel = 0; }
-uint32_t INPUT_MouseButtonsHeld(void) { return 0; }
-bool INPUT_KeyPop(input_key_event *ev) { (void)ev; return false; }
-uint8_t INPUT_KeyModifiers(void) { return 0; }
-bool INPUT_KeyHeld(uint8_t k) { (void)k; return false; }
+void INPUT_SetTouchButton(uint32_t b)
+{
+    touch_button = b;
+}
+bool INPUT_Pointer(float *x, float *y)
+{
+    (void)x;
+    (void)y;
+    return false;
+}
+void INPUT_MouseDelta(int *dx, int *dy, int *wheel)
+{
+    *dx = *dy = *wheel = 0;
+}
+uint32_t INPUT_MouseButtonsHeld(void)
+{
+    return 0;
+}
+bool INPUT_KeyPop(input_key_event *ev)
+{
+    (void)ev;
+    return false;
+}
+uint8_t INPUT_KeyModifiers(void)
+{
+    return 0;
+}
+bool INPUT_KeyHeld(uint8_t k)
+{
+    (void)k;
+    return false;
+}
 void INPUT_KeyboardMapClear(void) {}

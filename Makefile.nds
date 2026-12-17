@@ -1,0 +1,31 @@
+# BabySmash for the Nintendo DS and DSi (BlocksDS, https://blocksds.skylyrac.net)
+#
+#   python3 scripts/nds_sounds.py     # once: the half-rate sounds in ports/nds/data (they are committed)
+#   make -f Makefile.nds              # -> babysmash-nds.nds
+#
+# The game itself is the shared src/; ports/nds/source has the DS's video, audio and input.
+BLOCKSDS	?= /opt/blocksds/core
+BLOCKSDSEXT	?= /opt/blocksds/external
+
+NAME		:= babysmash-nds
+GAME_TITLE	:= BabySmash
+GAME_SUBTITLE	:= Mash the screen for shapes and sounds
+GAME_AUTHOR	:= quatric
+GAME_ICON	:= ports/nds/icon.gif
+
+APP_VERSION	?= $(if $(filter refs/tags/%,$(GITHUB_REF)),$(GITHUB_REF_NAME),$(shell sed -n 's:.*<version>\(.*\)</version>.*:\1:p' meta.xml))
+
+# src/ also holds the other consoles' files, so the shared ones are named here
+SOURCES_C	:= src/gfx.c src/input.c src/main.c src/settings.c src/sound.c src/words.c src/screenshot.c src/upd.c
+SOURCEDIRS	:= ports/nds/source
+INCLUDEDIRS	:= src
+# the sounds are linked in as name_bin, name_bin_size and a header (like the other consoles)
+BINDIRS		:= ports/nds/data
+DEFINES		:= -DBS_NDS -DBS_HAVE_TOUCH -DAPP_VERSION=\"$(APP_VERSION)\" -Wno-unused-function
+# the game is float maths in software on a CPU without an FPU: ARM code and -O3 draw about a third faster
+CFLAGS		:= -marm -O3 -ffast-math -fno-math-errno
+
+LIBS		:= -lnds9 -lm
+LIBDIRS		:= $(BLOCKSDS)/libs/libnds
+
+include $(BLOCKSDS)/sys/default_makefiles/rom_arm9/Makefile

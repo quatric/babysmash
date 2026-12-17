@@ -17,6 +17,21 @@ const BsColor bs_colors[BS_COLORS] = {
     {255, 165, 0, "Orange"}, {210, 180, 140, "Tan"},  {128, 128, 128, "Gray"},
 };
 
+/* The DS's geometry engine takes 2048 polygons a frame, so its figures are drawn with fewer points. */
+#ifdef BS_NDS
+#define CIRCLE_PTS   20
+#define HEART_PTS    30
+#define DISC_SEGS    5
+#define ELLIPSE_SEGS 6
+#define MOUTH_SEGS   5
+#else
+#define CIRCLE_PTS   36
+#define HEART_PTS    48
+#define DISC_SEGS    8
+#define ELLIPSE_SEGS 10
+#define MOUTH_SEGS   8
+#endif
+
 /* ---- triangle batch ------------------------------------------------------ */
 #define MAXV 3072
 static float V[MAXV * 2];
@@ -57,8 +72,8 @@ static void b_seg(float x0, float y0, float x1, float y1, float w, u32 c)
 static void b_disc(float x, float y, float r, u32 c)
 {
     float px = x + r, py = y;
-    for (int i = 1; i <= 8; i++) {
-        const float a = i * (6.2831853f / 8);
+    for (int i = 1; i <= DISC_SEGS; i++) {
+        const float a = i * (6.2831853f / DISC_SEGS);
         const float nx = x + cosf(a) * r, ny = y + sinf(a) * r;
         b_tri(x, y, c, px, py, c, nx, ny, c);
         px = nx;
@@ -107,8 +122,8 @@ static void shp_add(int t, float x, float y)
 
 static void build_shapes(void)
 {
-    for (int i = 0; i < 36; i++) {
-        const float a = i * (6.2831853f / 36);
+    for (int i = 0; i < CIRCLE_PTS; i++) {
+        const float a = i * (6.2831853f / CIRCLE_PTS);
         shp_add(SH_CIRCLE, cosf(a), sinf(a));
         shp_add(SH_OVAL, cosf(a), sinf(a) * 0.66f);
     }
@@ -138,9 +153,9 @@ static void build_shapes(void)
     shp_add(SH_TRIANGLE, -1, 0.75f);
 
     /* heart: classic parametric curve, recentred on its bounding box */
-    float hx[48], hy[48], minx = 1e9f, maxx = -1e9f, miny = 1e9f, maxy = -1e9f;
-    for (int i = 0; i < 48; i++) {
-        const float t = i * (6.2831853f / 48);
+    float hx[HEART_PTS], hy[HEART_PTS], minx = 1e9f, maxx = -1e9f, miny = 1e9f, maxy = -1e9f;
+    for (int i = 0; i < HEART_PTS; i++) {
+        const float t = i * (6.2831853f / HEART_PTS);
         const float s = sinf(t);
         hx[i] = 16 * s * s * s;
         hy[i] = -(13 * cosf(t) - 5 * cosf(2 * t) - 2 * cosf(3 * t) - cosf(4 * t));
@@ -151,7 +166,7 @@ static void build_shapes(void)
     }
     const float cx = (minx + maxx) / 2, cy = (miny + maxy) / 2;
     const float sc = 1.0f / fmaxf(maxx - minx, maxy - miny) * 2.0f;
-    for (int i = 0; i < 48; i++)
+    for (int i = 0; i < HEART_PTS; i++)
         shp_add(SH_HEART, (hx[i] - cx) * sc, (hy[i] - cy) * sc);
 }
 
@@ -394,10 +409,26 @@ void gfx_letter(char ch, float cx, float cy, float h, float rot, int col, float 
     b_flush();
     stroke_glyph(&glyphs[gi], cx, cy, k, rot, 0.75f, -0.05f, -0.07f, shade(col, 0, alpha));
     b_flush();
+#ifndef BS_NDS
     stroke_glyph(&glyphs[gi], cx, cy, k, rot, 0.3f, -0.12f, -0.16f, shade(col, 70, alpha));
     b_flush();
+#endif
 }
 
+#ifdef BS_NDS
+/* 8x8 tiles over the 3D screen: one character is 20 px of the 640x480 view, and vector text costs ~150 polygons a
+ * letter */
+float gfx_text_width(float h, const char *s)
+{
+    (void)h;
+    return strlen(s) * 20.0f;
+}
+void gfx_text(float cx, float y, float h, const char *s, u32 rgba)
+{
+    (void)h;
+    plat_text(cx, y, s, rgba);
+}
+#else
 float gfx_text_width(float h, const char *s)
 {
     return strlen(s) * h * 0.78f;
@@ -423,6 +454,7 @@ void gfx_text(float cx, float y, float h, const char *s, u32 rgba)
         b_flush();
     }
 }
+#endif
 
 void gfx_rect(float x, float y, float w, float h, u32 rgba)
 {
@@ -460,8 +492,8 @@ static void ellipse_tf(const Tf *t, float x, float y, float rx, float ry, u32 c)
     tf_pt(t, x + rx, y, &px, &py);
     float cx, cy;
     tf_pt(t, x, y, &cx, &cy);
-    for (int i = 1; i <= 10; i++) {
-        const float a = i * (6.2831853f / 10);
+    for (int i = 1; i <= ELLIPSE_SEGS; i++) {
+        const float a = i * (6.2831853f / ELLIPSE_SEGS);
         float nx, ny;
         tf_pt(t, x + cosf(a) * rx, y + sinf(a) * ry, &nx, &ny);
         b_tri(cx, cy, c, px, py, c, nx, ny, c);
@@ -515,8 +547,8 @@ void gfx_shape(int type, float cx, float cy, float s, float rot, int col, float 
         ellipse_tf(&t, -0.26f, -0.18f, 0.075f, eh, cblk);
         ellipse_tf(&t, 0.26f, -0.18f, 0.075f, eh, cblk);
         float px = 0, py = 0;
-        for (int i = 0; i <= 8; i++) {
-            const float a = 0.35f + i * ((3.14159f - 0.7f) / 8);
+        for (int i = 0; i <= MOUTH_SEGS; i++) {
+            const float a = 0.35f + i * ((3.14159f - 0.7f) / MOUTH_SEGS);
             float x, y;
             tf_pt(&t, cosf(a) * 0.3f, 0.02f + sinf(a) * 0.27f, &x, &y);
             if (i > 0) b_seg(px, py, x, y, fmaxf(2.0f, s * 0.07f), cblk);
@@ -530,7 +562,7 @@ void gfx_shape(int type, float cx, float cy, float s, float rot, int col, float 
 void gfx_disc(float cx, float cy, float r, int col, float alpha)
 {
     const u32 cd = shade(col, -50, alpha), cm = shade(col, 0, alpha), cl = shade(col, 50, alpha);
-    const int N = 16;
+    const int N = DISC_SEGS * 2;
     float px = cx + r, py = cy, qx = cx + r * 0.5f, qy = cy;
     for (int i = 1; i <= N; i++) {
         const float a = i * (6.2831853f / N);

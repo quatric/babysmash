@@ -316,6 +316,29 @@ static void row_text(int r, char *buf, int n)
     case R_CURSOR:
         snprintf(buf, n, "Cursor: < %s >", cur_names[cfg.cursor]);
         break;
+#ifdef BS_NDS /* 8-pixel tiles: a line is 26 characters at most */
+    case R_UPPER:
+        snprintf(buf, n, "UPPERCASE: %s", onoff[cfg.force_upper]);
+        break;
+    case R_FACES:
+        snprintf(buf, n, "Faces on shapes: %s", onoff[cfg.faces]);
+        break;
+    case R_EFFECTS:
+        snprintf(buf, n, "Effects: %s", onoff[cfg.effects]);
+        break;
+    case R_MDRAW:
+        snprintf(buf, n, "Clickless drawing: %s", onoff[cfg.mouse_draw]);
+        break;
+    case R_FADE:
+        snprintf(buf, n, "Fade away: %s", onoff[cfg.fade_away]);
+        break;
+    case R_FADE_AFTER:
+        snprintf(buf, n, "Fade in: < %d s >", cfg.fade_after);
+        break;
+    case R_CLEAR:
+        snprintf(buf, n, "Keep: < %d shapes >", cfg.clear_after);
+        break;
+#else
     case R_UPPER:
         snprintf(buf, n, "Force letters to UPPERCASE: %s", onoff[cfg.force_upper]);
         break;
@@ -337,6 +360,7 @@ static void row_text(int r, char *buf, int n)
     case R_CLEAR:
         snprintf(buf, n, "Start removing after: < %d shapes >", cfg.clear_after);
         break;
+#endif
     case R_SHOT:
         snprintf(buf, n, "Save screenshot");
         break;
@@ -441,8 +465,12 @@ static void menu_draw(void)
         gfx_text(MENU_X + 20 + gfx_text_width(h, buf) / 2, y + 5, h, buf,
                  i == menu_sel ? RGBA(255, 255, 255, 255) : RGBA(209, 209, 209, 255));
     }
+#ifdef BS_NDS
+    gfx_text(MENU_X + MENU_W / 2, MENU_Y + 380, 12, "D-pad  A: select  B: back", RGBA(180, 180, 180, 255));
+#else
     gfx_text(MENU_X + MENU_W / 2, MENU_Y + 380, 12, "D-pad/arrows change, A/Enter select, B/Esc cancel",
              RGBA(180, 180, 180, 255));
+#endif
 }
 
 /* ---- frame ---------------------------------------------------------------------- */
@@ -632,7 +660,9 @@ static void draw_update_popup(void)
 static void draw(float fps)
 {
     plat_clear(0xf5f5f5ff); /* WhiteSmoke */
+#ifndef BS_NDS              /* the DS shows these on its top screen */
     draw_info_label();
+#endif
     for (int i = 0; i < ndiscs; i++)
         gfx_disc(discs[i].x, discs[i].y, 17, discs[i].col, 1.0f);
     for (int i = 0; i < nfig; i++)

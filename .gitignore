@@ -13,3 +13,5 @@ build-*/
 *.rpx
 *.smdh
 *.nacp
+/babysmash-nds.nds
+*.sav

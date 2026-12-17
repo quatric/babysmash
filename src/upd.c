@@ -48,6 +48,18 @@ void upd_start(const char *argv0)
 #define POPUP      NXUPDATE_Popup
 #define POPUP_OPEN NXUPDATE_POPUP_OPEN
 #define POPUP_EXIT NXUPDATE_POPUP_EXIT
+#elif defined(BS_NDS)
+/* The DS has no update check yet: a baby's game should not wait for a Wi-Fi connection at start-up. */
+void upd_start(const char *argv0)
+{
+    (void)argv0;
+}
+int upd_popup(u32 down, UpdPopup *out)
+{
+    (void)down;
+    (void)out;
+    return UPD_CLOSED;
+}
 #else
 #include <3dsupdate.h>
 #define Popup      ctrupdate_popup
@@ -63,6 +75,7 @@ void upd_start(const char *argv0)
 #define POPUP_EXIT CTRUPDATE_POPUP_EXIT
 #endif
 
+#ifndef BS_NDS
 /* buttons_down holds the input library's folded WPAD_BUTTON_* bits. */
 int upd_popup(u32 down, UpdPopup *out)
 {
@@ -80,3 +93,4 @@ int upd_popup(u32 down, UpdPopup *out)
     out->progress = p.progress;
     return UPD_OPEN;
 }
+#endif

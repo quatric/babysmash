@@ -42,7 +42,11 @@ typedef struct {
     int cursor;       /* CursorType: 0 = Hand, 1 = Arrow */
 } Settings;
 extern Settings cfg;
+#ifdef BS_NDS
+#define MAX_CLEAR_AFTER 12 /* what the DS's geometry engine can draw */
+#else
 #define MAX_CLEAR_AFTER 99
+#endif
 void settings_defaults(void);
 void settings_load(void);
 bool settings_save(void);
@@ -157,6 +161,10 @@ void plat_clear(u32 rgba);
 void plat_tris(const float *xy, const u32 *rgba, int nverts); /* RGBA per vertex, 640x480 space */
 void plat_present(void);
 u32 *plat_grab(int *w, int *h); /* the frame as malloc()ed opaque RGBA, top row first; NULL if unsupported */
+#ifdef BS_NDS
+void plat_text(float cx, float y, const char *s,
+               u32 rgba); /* text in 8x8 tiles, centred on cx; (cx, y) in 640x480 space */
+#endif
 /* Pointer coordinates of the input library's screen to the 640x480 space. */
 void plat_map_pointer(float *x, float *y);
 

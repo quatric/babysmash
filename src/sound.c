@@ -20,7 +20,11 @@
 #include "smallbumblebee_bin.h"
 #include "speech_bin.h"
 
-#define RATE       22050
+#ifdef BS_NDS
+#define RATE 11025 /* the DS copies (scripts/nds_sounds.py) are half rate */
+#else
+#define RATE 22050
+#endif
 #define V_BEE      0
 #define V_SPEECH   1
 #define V_FX_FIRST 2

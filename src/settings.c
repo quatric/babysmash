@@ -16,7 +16,11 @@ void settings_defaults(void)
     cfg.mouse_draw = false;
     cfg.faces = true;
     cfg.fade_after = 20;
+#ifdef BS_NDS
+    cfg.clear_after = 8; /* the DS's geometry engine draws about 2000 polygons a frame */
+#else
     cfg.clear_after = 35;
+#endif
     cfg.sounds = SND_MODE_SPEECH;
     cfg.cursor = 0;
 }

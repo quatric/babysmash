@@ -2,16 +2,17 @@
 #include <stdio.h>
 #include "bs.h"
 
-#define OWNER "quatric"
-#define REPO  "babysmash"
+#define OWNER     "quatric"
+#define REPO      "babysmash"
+
+/* Crash reports go here, only if the user presses A after a crash */
+#define CRASH_DSN "https://f1bb7c60c88c27b2fad5266abd273abf@o107347.ingest.us.sentry.io/4512624614375424"
 
 #if defined(BS_WII)
 #include <wiiupdate.h>
-/* Crash reports go here, only if the user presses A after a crash */
-#define CRASH_DSN "https://f1bb7c60c88c27b2fad5266abd273abf@o107347.ingest.us.sentry.io/4512624614375424"
-#define Popup     wiiupdate_popup
-#define A_BIT     0x0008 /* WPAD_BUTTON_A / _B */
-#define B_BIT     0x0004
+#define Popup wiiupdate_popup
+#define A_BIT 0x0008 /* WPAD_BUTTON_A / _B */
+#define B_BIT 0x0004
 void upd_start(const char *argv0)
 {
     WIIUPDATE_SetAppPath(argv0);
@@ -34,6 +35,7 @@ void upd_start(const char *argv0)
 {
     WIIUUPDATE_SetAppPath(argv0);
     WIIUUPDATE_Start(OWNER, REPO, APP_VERSION);
+    WIIUUPDATE_CrashInit("babysmash", APP_VERSION, CRASH_DSN, NULL); /* the update popup asks before sending */
 }
 #define POPUP      WIIUUPDATE_Popup
 #define POPUP_OPEN WIIUUPDATE_POPUP_OPEN
@@ -72,6 +74,7 @@ void upd_start(const char *argv0)
 {
     CTRUPDATE_SetAppPath(argv0);
     CTRUPDATE_Start(OWNER, REPO, APP_VERSION);
+    CTRUPDATE_CrashInit("babysmash", APP_VERSION, CRASH_DSN, NULL); /* the update popup asks before sending */
 }
 #define POPUP      CTRUPDATE_Popup
 #define POPUP_OPEN CTRUPDATE_POPUP_OPEN

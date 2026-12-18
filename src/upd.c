@@ -7,9 +7,11 @@
 
 #if defined(BS_WII)
 #include <wiiupdate.h>
-#define Popup wiiupdate_popup
-#define A_BIT 0x0008 /* WPAD_BUTTON_A / _B */
-#define B_BIT 0x0004
+/* Crash reports go here, only if the user presses A after a crash */
+#define CRASH_DSN "https://f1bb7c60c88c27b2fad5266abd273abf@o107347.ingest.us.sentry.io/4512624614375424"
+#define Popup     wiiupdate_popup
+#define A_BIT     0x0008 /* WPAD_BUTTON_A / _B */
+#define B_BIT     0x0004
 void upd_start(const char *argv0)
 {
     WIIUPDATE_SetAppPath(argv0);
@@ -18,6 +20,7 @@ void upd_start(const char *argv0)
     WIIUPDATE_SetUpdateFiles(files);
     WIIUPDATE_SetAssetName("Wii");
     WIIUPDATE_Start(OWNER, REPO, APP_VERSION);
+    WIIUPDATE_CrashInit("babysmash", APP_VERSION, CRASH_DSN, NULL); /* the update popup asks before sending */
 }
 #define POPUP      WIIUPDATE_Popup
 #define POPUP_OPEN WIIUPDATE_POPUP_OPEN

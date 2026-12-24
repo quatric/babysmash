@@ -43,7 +43,9 @@ void plat_video_init(void)
 {
     gfxInitDefault();
     C3D_Init(C3D_DEFAULT_CMDBUF_SIZE);
-    C2D_Init(16384);
+    /* One object per triangle and both screens draw the frame: the start-up label and a
+     * screenful of letters need far more than citro2d's default. */
+    C2D_Init(65536);
     C2D_Prepare();
     top = C2D_CreateScreenTarget(GFX_TOP, GFX_LEFT);
     bottom = C2D_CreateScreenTarget(GFX_BOTTOM, GFX_LEFT);

@@ -21,7 +21,7 @@ ARCH		:=	-march=armv8-a+crc+crypto -mtune=cortex-a57 -mtp=soft -fPIE
 SRC		:=	gfx input main settings sound words screenshot upd plat_sdl
 BINS		:=	EditedJackPlaysBabySmash babygigl2 babylaugh ccgiggle falling giggle laughingmice rising scooby2 smallbumblebee speech words
 CFLAGS		:=	-g -O2 -Wall -Wno-unused-function -ffunction-sections $(ARCH) -D__SWITCH__ -DBS_SWITCH -DBS_HAVE_TOUCH -I$(PORTLIBS)/include -I$(PORTLIBS)/include/SDL2 -isystem $(LIBNX)/include \
-				-DAPP_VERSION=\"$(APP_VERSION)\" -I$(ROOT)/src -I$(BUILD) -I$(ROOT)/libswitchinput/include -I$(ROOT)/libswitchupdate/include
+				-DAPP_VERSION=\"$(APP_VERSION)\" $(EXTRA_CFLAGS) -I$(ROOT)/src -I$(BUILD) -I$(ROOT)/libswitchinput/include -I$(ROOT)/libswitchupdate/include
 LDFLAGS		:=	-specs=$(LIBNX)/switch.specs -g $(ARCH) -L$(ROOT)/libswitchinput/lib -L$(ROOT)/libswitchupdate/lib -L$(PORTLIBS)/lib -L$(LIBNX)/lib
 LIBS		:=	-lswitchinput -lswitchupdate -lSDL2main -lSDL2 -lEGL -lglapi -ldrm_nouveau -lnx -lstdc++ -lm
 OBJS		:=	$(SRC:%=$(BUILD)/%.o) $(BINS:%=$(BUILD)/%.bin.o)

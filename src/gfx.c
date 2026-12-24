@@ -71,9 +71,17 @@ static void b_seg(float x0, float y0, float x1, float y1, float w, u32 c)
 
 static void b_disc(float x, float y, float r, u32 c)
 {
+#ifdef BS_3DS
+    /* The screen is half the 640x480 view and a frame has a fixed triangle budget: round small
+     * stroke ends with only as many segments as their size shows. */
+    int segs = (int)(r * 1.2f) + 3;
+    if (segs > DISC_SEGS) segs = DISC_SEGS;
+#else
+    const int segs = DISC_SEGS;
+#endif
     float px = x + r, py = y;
-    for (int i = 1; i <= DISC_SEGS; i++) {
-        const float a = i * (6.2831853f / DISC_SEGS);
+    for (int i = 1; i <= segs; i++) {
+        const float a = i * (6.2831853f / segs);
         const float nx = x + cosf(a) * r, ny = y + sinf(a) * r;
         b_tri(x, y, c, px, py, c, nx, ny, c);
         px = nx;
@@ -444,7 +452,12 @@ void gfx_text(float cx, float y, float h, const char *s, u32 rgba)
     /* A thin drop shadow rather than a wide outline: on a real Wii's 480i output a
      * dark stroke all around each letter bleeds into a smeared glow. */
     const float sh = h >= 18 ? 2.0f : 1.0f;
-    for (int pass = 0; pass < 2; pass++) {
+#ifdef BS_3DS
+    const int first = 1; /* a 1-pixel shadow is not worth doubling the triangles */
+#else
+    const int first = 0;
+#endif
+    for (int pass = first; pass < 2; pass++) {
         const u32 c = pass == 0 ? RGBA(0, 0, 0, (rgba & 255) * 3 / 4) : rgba;
         const float d = pass == 0 ? sh : 0;
         for (int i = 0; i < n; i++) {

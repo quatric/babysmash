@@ -430,6 +430,8 @@ static void row_adjust(int r, int d) /* d = +1 / -1; toggles ignore the sign */
     }
 }
 
+#define MENU_HOVER_SLOP 6.0f
+
 static void menu_update(void)
 {
     static float px, py;
@@ -441,14 +443,15 @@ static void menu_update(void)
         menu_close(false);
         return;
     }
-    if (in.x != px || in.y != py) {
+    /* A held Wii Remote jitters by a few pixels: that must not pull the highlight off a D-pad choice. */
+    if (fabsf(in.x - px) > MENU_HOVER_SLOP || fabsf(in.y - py) > MENU_HOVER_SLOP) {
         for (int i = 0; i < R_COUNT; i++) {
             const float y = MENU_ROWS_Y + i * MENU_ROW;
             if (in.x >= MENU_X && in.x < MENU_X + MENU_W && in.y >= y && in.y < y + MENU_ROW) menu_sel = i;
         }
+        px = in.x;
+        py = in.y;
     }
-    px = in.x;
-    py = in.y;
     if (in.nav & NAV_OK) row_adjust(menu_sel, 1);
 }
 
@@ -680,7 +683,11 @@ static void draw(float fps)
             snprintf(toast, sizeof toast, "Saved %s", name);
             snd_play(SND_RISING);
         } else {
+#ifdef BS_HAVE_PNG
             snprintf(toast, sizeof toast, "Could not save - no writable SD/USB");
+#else
+            snprintf(toast, sizeof toast, "No screenshots on this console");
+#endif
             snd_play(SND_FALLING);
         }
         toast_t = 3.0f;
@@ -752,6 +759,7 @@ int main(int argc, char **argv)
                 if (step == 2) in.shot_key = true;
                 if (step == 3) in.nav |= NAV_DOWN;
                 if (step == 4) in.nav |= NAV_RIGHT;
+                if (step == 6) in.nav |= NAV_BACK; /* close the options and go on mashing */
                 if (step == 40) quit_flag = true;
             }
         }

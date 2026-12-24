@@ -25,9 +25,6 @@ void plat_init(int argc, char **argv)
 {
     (void)argc;
     (void)argv;
-#ifdef BS_SWITCH
-    romfsInit();
-#endif
     SDL_Init(SDL_INIT_VIDEO | SDL_INIT_AUDIO);
 }
 

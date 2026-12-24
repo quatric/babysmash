@@ -38,6 +38,19 @@ is drawn with the tile layer and the options menu is shortened to fit. The DS 3D
 the newest 8 figures (at most 12). Sounds are 11 kHz, and there is no update check on the DS.
 Screenshots are saved on the Wii and Wii U only. The ports are not tested on real hardware yet.
 
+## Testing in emulators
+
+| Console | Command | Emulator | Input |
+| --- | --- | --- | --- |
+| Wii | `DOLPHIN=.../DolphinQt tests/dolphin/run.sh` | dolphin-felk-riftwii | scripted Wii Remote and GameCube pad, checks itself |
+| DS | `tests/nds/run.py` | melonDS | build with `EXTRA_DEFINES="-DBS_AUTOTEST -DBS_AUTOTEST_OPTIONS"` |
+| 3DS | `tests/3ds/run.py` | Azahar | input movie |
+| Wii U | `CEMU=... tests/wiiu/run.py` | Cemu | build with `EXTRA_CFLAGS=-DAUTOTEST` |
+| Switch | `RYUJINX=... tests/switch/run.py` | Ryujinx | build with `EXTRA_CFLAGS=-DAUTOTEST` |
+
+Except on the Wii, the scripts save window screenshots to `test-out/` to look at (macOS, with screen
+recording permission). The test builds go to `test-out/autotest.*`; see the top of each script.
+
 ## What it does (ported from the original)
 
 * Every press spawns a figure at a random spot with a bouncy random spin/scale-in (the original's

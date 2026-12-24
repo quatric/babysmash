@@ -127,9 +127,23 @@ void plat_text(float cx, float y, const char *s, u32 rgba)
     ntexts++;
 }
 
+/* Rewrite the layer only when the text changed: the screen is scanned out while the tiles are written, so
+ * clearing and reprinting every frame left the upper rows blank. Call in vertical blank. */
 static void show_texts(void)
 {
+    static u32 shown;
+    u32 hash = 2166136261u; /* FNV-1a of what is queued */
+    for (int i = 0; i < ntexts; i++) {
+        hash = (hash ^ (u32)(texts[i].row << 16 | texts[i].col << 8 | texts[i].ansi)) * 16777619u;
+        for (const char *c = texts[i].s; *c; c++)
+            hash = (hash ^ (u8)*c) * 16777619u;
+    }
     if (!ntexts && !text_dirty) return;
+    if (ntexts && text_dirty && hash == shown) {
+        ntexts = 0;
+        return;
+    }
+    shown = hash;
     consoleSelect(&text_con);
     consoleClear();
     for (int i = 0; i < ntexts; i++) {
@@ -185,9 +199,9 @@ void plat_present(void)
     if (frames % 10 == 0) printf("\x1b[16;0Hsounds started %d failed %d   \n", plays_ok, plays_fail);
     prev = now;
 #endif
-    show_texts();
     glFlush(0);
     swiWaitForVBlank();
+    show_texts();
 }
 
 void plat_map_pointer(float *x, float *y)

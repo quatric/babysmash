@@ -75,4 +75,13 @@ for i in range(60):
 glossy(heart, (255, 165, 0), 111, cy + 1)
 face(111, cy + 1, 11)
 
-img.resize((W, H), Image.LANCZOS).save(sys.argv[1] if len(sys.argv) > 1 else "icon.png")
+small = img.resize((W, H), Image.LANCZOS)
+small.save(sys.argv[1] if len(sys.argv) > 1 and not sys.argv[1].startswith("--") else "icon.png")
+
+# Wii U splash screens (ports/wiiu): the icon art centred on WhiteSmoke.
+if "--wiiu" in sys.argv:
+    for name, (sw, sh) in (("tv-splash", (1280, 720)), ("drc-splash", (854, 480))):
+        splash = Image.new("RGB", (sw, sh), (245, 245, 245))
+        art = img.resize((sw * 3 // 4, sw * 3 // 4 * H // W), Image.LANCZOS)
+        splash.paste(art, ((sw - art.width) // 2, (sh - art.height) // 2))
+        splash.save("ports/wiiu/%s.png" % name)

@@ -22,6 +22,8 @@ INCLUDEDIRS	:= src
 # the sounds are linked in as name_bin, name_bin_size and a header (like the other consoles)
 BINDIRS		:= ports/nds/data
 DEFINES		:= -DBS_NDS -DBS_HAVE_TOUCH -DAPP_VERSION=\"$(APP_VERSION)\" -Wno-unused-function
+# make -f Makefile.nds EXTRA_DEFINES="-DBS_AUTOTEST -DBS_AUTOTEST_OPTIONS": scripted taps and presses (tests/nds)
+DEFINES		+= $(EXTRA_DEFINES)
 # the game is float maths in software on a CPU without an FPU: ARM code and -O3 draw about a third faster
 CFLAGS		:= -marm -O3 -ffast-math -fno-math-errno
 

@@ -15,3 +15,5 @@ build-*/
 *.nacp
 /babysmash-nds.nds
 *.sav
+test-out/
+__pycache__/

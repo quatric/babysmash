@@ -1,5 +1,7 @@
 /* Switch and Wii U: SDL2 for video and audio, the console's own storage. */
 #include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
 #include <SDL2/SDL.h>
 #ifdef BS_SWITCH
 #include <switch.h>
@@ -20,6 +22,12 @@ const int plat_ndirs = 1;
 static SDL_Window *win;
 static SDL_Renderer *ren;
 static bool quit_flag;
+
+/* this frame's triangles, kept so a screenshot can draw them again (see plat_grab) */
+static SDL_Vertex *rec;
+static int rec_n, rec_cap;
+static u32 rec_bg;
+static bool rec_lost;
 
 void plat_init(int argc, char **argv)
 {
@@ -61,6 +69,9 @@ void plat_video_init(void)
 
 void plat_clear(u32 c)
 {
+    rec_n = 0;
+    rec_lost = false;
+    rec_bg = c;
     SDL_SetRenderDrawColor(ren, c >> 24, c >> 16, c >> 8, c);
     SDL_RenderClear(ren);
 }
@@ -77,6 +88,19 @@ void plat_tris(const float *xy, const u32 *rgba, int n)
         v[i].tex_coord.x = v[i].tex_coord.y = 0;
     }
     SDL_RenderGeometry(ren, NULL, v, n, NULL, 0);
+
+    if (rec_n + n > rec_cap) {
+        const int cap = (rec_n + n) * 2;
+        SDL_Vertex *grown = realloc(rec, (size_t)cap * sizeof *rec);
+        if (!grown) {
+            rec_lost = true;
+            return;
+        }
+        rec = grown;
+        rec_cap = cap;
+    }
+    memcpy(rec + rec_n, v, (size_t)n * sizeof *v);
+    rec_n += n;
 }
 
 void plat_present(void)
@@ -92,18 +116,33 @@ void plat_map_pointer(float *x, float *y)
     *y = *y / s;
 }
 
+/* Draws the frame again in software. Reading the screen back does not work on Wii U:
+ * SDL takes the surface's row length in pixels for bytes and returns scrambled rows. */
 u32 *plat_grab(int *w, int *h)
 {
-    int ow, oh;
-    SDL_GetRendererOutputSize(ren, &ow, &oh);
-    u32 *px = malloc((size_t)ow * oh * 4);
-    if (!px) return NULL;
-    if (SDL_RenderReadPixels(ren, NULL, SDL_PIXELFORMAT_RGBA8888, px, ow * 4) != 0) {
+    const int vh = OUT_H, vw = OUT_H * SCR_W / SCR_H;
+    if (rec_lost) return NULL;
+    u32 *px = malloc((size_t)vw * vh * 4);
+    /* RGBA32 is R,G,B,A in memory on either byte order, which is what libpng wants */
+    SDL_Surface *surf = px ? SDL_CreateRGBSurfaceWithFormatFrom(px, vw, vh, 32, vw * 4, SDL_PIXELFORMAT_RGBA32) : NULL;
+    SDL_Renderer *soft = surf ? SDL_CreateSoftwareRenderer(surf) : NULL;
+    bool drawn = false;
+    if (soft) {
+        SDL_SetRenderDrawBlendMode(soft, SDL_BLENDMODE_BLEND);
+        SDL_RenderSetScale(soft, (float)vw / SCR_W, (float)vh / SCR_H);
+        SDL_SetRenderDrawColor(soft, rec_bg >> 24, rec_bg >> 16, rec_bg >> 8, rec_bg);
+        SDL_RenderClear(soft);
+        drawn = !rec_n || SDL_RenderGeometry(soft, NULL, rec, rec_n, NULL, 0) == 0;
+        drawn = SDL_RenderFlush(soft) == 0 && drawn;
+        SDL_DestroyRenderer(soft);
+    }
+    if (surf) SDL_FreeSurface(surf);
+    if (!drawn) {
         free(px);
         return NULL;
     }
-    *w = ow;
-    *h = oh;
+    *w = vw;
+    *h = vh;
     return px;
 }
 

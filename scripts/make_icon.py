@@ -3,6 +3,7 @@
 
 usage: make_icon.py [font file]    (needs Pillow and, for the wide icon, Rodin NTLG Bold)
 """
+
 import os
 import sys
 from pathlib import Path

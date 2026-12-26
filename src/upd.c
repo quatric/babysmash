@@ -10,9 +10,10 @@
 
 #if defined(BS_WII)
 #include <wiiupdate.h>
+#include <wiiuse/wpad.h> /* WPAD_BUTTON_A / _B */
 #define Popup wiiupdate_popup
-#define A_BIT 0x0008 /* WPAD_BUTTON_A / _B */
-#define B_BIT 0x0004
+#define A_BIT WPAD_BUTTON_A
+#define B_BIT WPAD_BUTTON_B
 void upd_start(const char *argv0)
 {
     WIIUPDATE_SetAppPath(argv0);
@@ -28,6 +29,7 @@ void upd_start(const char *argv0)
 #define POPUP_EXIT WIIUPDATE_POPUP_EXIT
 #elif defined(BS_WIIU)
 #include <wiiuupdate.h>
+#include <padscore/wpad.h>
 #define Popup      wiiuupdate_popup
 #define A_BIT      0x8000 /* VPAD_BUTTON_A / _B, which the library's popup reads */
 #define B_BIT      0x4000
@@ -42,6 +44,7 @@ void upd_start(const char *argv0)
 #define POPUP_EXIT WIIUUPDATE_POPUP_EXIT
 #elif defined(BS_SWITCH)
 #include <nxupdate.h>
+#include <input_switch.h>
 #define Popup      nxupdate_popup
 #define A_BIT      1 /* HidNpadButton_A / _B */
 #define B_BIT      2
@@ -67,6 +70,7 @@ int upd_popup(u32 down, UpdPopup *out)
 }
 #else
 #include <3dsupdate.h>
+#include "input_3ds.h"
 #define Popup      ctrupdate_popup
 #define A_BIT      1 /* KEY_A / KEY_B */
 #define B_BIT      2
@@ -87,8 +91,9 @@ int upd_popup(u32 down, UpdPopup *out)
 {
     Popup p;
     u32 native = 0;
-    if (down & 0x0008) native |= A_BIT; /* WPAD_BUTTON_A */
-    if (down & 0x0004) native |= B_BIT; /* WPAD_BUTTON_B */
+    /* the values differ per console: 0x0800/0x0400 on Wii and Wii U */
+    if (down & WPAD_BUTTON_A) native |= A_BIT;
+    if (down & WPAD_BUTTON_B) native |= B_BIT;
     const int st = POPUP(native, &p);
     if (st == POPUP_EXIT) return UPD_EXIT;
     if (st != POPUP_OPEN) return UPD_CLOSED;

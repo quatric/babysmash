@@ -135,7 +135,7 @@ Needs devkitPro with devkitPPC and libogc2, plus a few portlibs built into `./po
 
 `make` also writes `boot-xz.dol`, the same program packed into a self-extracting `.dol` a fraction of the size; `make dist` packages it as `boot.dol`. The first build downloads and builds [dolxz](https://github.com/FIX94/dolxz), which needs a host C compiler and liblzma (Debian/Ubuntu: `apt-get install liblzma-dev pkg-config`; macOS: `brew install xz`). `make NO_DOLXZ=1` skips this and uses the plain `.dol`.
 
-`scripts/make_icon.py` redraws `icon.png`.
+`scripts/make_icon.py` makes every console's icon from `art/icon.png`.
 
 `make EXTRA_CFLAGS=-DAUTOTEST` builds a variant that fakes key presses and a click, handy for
 checking rendering in Dolphin without a controller.
